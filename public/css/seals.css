@@ -1,0 +1,39 @@
+body.seals-page { background: #141018; }
+
+.seals-board {
+  background:
+    radial-gradient(ellipse at 80% 8%, rgba(227,179,65,0.22), transparent 22%),
+    radial-gradient(ellipse at 18% 78%, rgba(140,90,200,0.18), transparent 42%),
+    linear-gradient(180deg, #241828 0%, #1a1420 50%, #121018 100%) !important;
+}
+
+.twin-tablets {
+  position: relative; z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.seals-board .signpost {
+  background: linear-gradient(180deg, #4a3858 0%, #322438 100%);
+  box-shadow: 0 6px 0 #1b1228, inset 0 0 0 2px #c4a06a;
+}
+
+.seals-board .prompt b { color: #e3b341; }
+.seals-board .endless-count { color: #e3b341; }
+.seals-board .socket { border-color: #c9a06a; background: rgba(227,179,65,0.08); }
+.seals-board .socket.filled { background: #3a2a48; }
+.seals-board .shard {
+  background: linear-gradient(180deg, #5a3a68 0%, #3a2848 100%);
+  font-size: 16px;
+}
+
+.seals-board .treasure-mark.lit {
+  background: #5a3a20;
+  box-shadow: 0 3px 0 #1b1228, 0 0 16px rgba(227,179,65,0.7);
+}
+
+@media (max-width: 680px) {
+  .twin-tablets { grid-template-columns: 1fr; }
+}

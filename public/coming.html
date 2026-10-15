@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coming — Calc'Ulus</title>
+  <link rel="stylesheet" href="/css/shared.css">
+  <link rel="stylesheet" href="/css/journey.css">
+</head>
+<body>
+  <div class="page wide" id="content"><div class="spinner"></div></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/avatar.js"></script>
+  <script src="/js/catalog.js"></script>
+  <script src="/js/map-pawn.js"></script>
+  <script src="/js/nav.js"></script>
+  <script>
+    if (!api.requireAuth()) throw 0;
+    renderNav('journey');
+
+    const user = api.getUser();
+    let area = null;
+    let selectedId = null;
+    let pawnId = null;
+
+    function nodeById(id) {
+      return area.nodes.find(n => n.id === id);
+    }
+
+    async function load() {
+      const params = new URLSearchParams(location.search);
+      const areaId = params.get('area');
+      const state = await api.journey.get();
+      if (!state || state.error || !areaId || !state.areas[areaId]) {
+        document.getElementById('content').innerHTML =
+          '<p style="color:var(--red)">This craft is not on the map.</p>' +
+          '<p><a href="/journey.html">← Calc\'Ulus square</a></p>';
+        return;
+      }
+      area = state.areas[areaId];
+      pawnId = area.currentNodeId || area.nodes[0].id;
+      selectedId = pawnId;
+      render();
+    }
+
+    function render() {
+      const pts = area.nodes.map(n => n.x + ',' + n.y).join(' ');
+      const pawnNode = nodeById(pawnId) || area.nodes[0];
+      const ground = area.mapClass || 'coming-ground';
+
+      const nodesHtml = area.nodes.map(n => `
+        <button class="map-node coming status-${n.status} ${n.id === selectedId ? 'selected' : ''}"
+                style="left:${n.x}%;top:${n.y}%"
+                data-node="${n.id}"
+                title="${n.name} (still in dusk)">
+          <div class="mn-pin">${(n.concept && n.concept.icon) || '🌙'}</div>
+          <span class="mn-name">${n.name}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('content').innerHTML = `
+        <div class="page-header">
+          <h1>${area.name}</h1>
+          <p>${area.blurb}</p>
+        </div>
+
+        <div class="journey-legend">
+          <span><a href="/journey.html">← Calc'Ulus square</a></span>
+          <span>Listed on the syllabus — not yet written</span>
+          <span>${area.nodes.length} listed floors</span>
+        </div>
+
+        <div class="overworld ${ground}" id="overworld">
+          <svg class="trail" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <polyline class="trail-line coming" points="${pts}"></polyline>
+          </svg>
+          ${nodesHtml}
+          <div class="map-pawn" id="mapPawn" style="left:${pawnNode.x}%;top:${pawnNode.y}%">
+            <div class="map-pawn-inner">${Avatar.canvasHtml(Avatar.fromUser(user), { className: 'sm', scale: 2 })}</div>
+          </div>
+        </div>
+
+        <div class="region-card" id="regionCard">${floorHtml(nodeById(selectedId) || pawnNode)}</div>
+      `;
+
+      Avatar.hydrate(document.getElementById('content'));
+      document.getElementById('overworld').addEventListener('click', e => {
+        const btn = e.target.closest('[data-node]');
+        if (!btn) return;
+        selectFloor(btn.dataset.node);
+      });
+    }
+
+    function selectFloor(id) {
+      const from = nodeById(pawnId);
+      const to = nodeById(id);
+      if (!to) return;
+      selectedId = id;
+      document.querySelectorAll('.map-node').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.node === id);
+      });
+      document.getElementById('regionCard').innerHTML = floorHtml(to);
+      MapPawn.walk(document.getElementById('mapPawn'), from, to);
+      pawnId = id;
+    }
+
+    function floorHtml(n) {
+      const icon = (n.concept && n.concept.icon) || '🌙';
+      const label = (n.concept && n.concept.label) || n.name;
+      const desc = (n.concept && n.concept.desc) || '';
+      return `
+        <div>
+          <div class="rc-concept">${icon} ${label} · ${area.name}</div>
+          <h3>${n.name}</h3>
+          <p class="rc-blurb">${n.region || ''} ${desc}</p>
+          <p class="rc-locked">Still in dusk — this craft is listed on the syllabus, not yet written. The leaf stays open on the checklist until we ship it.</p>
+        </div>
+        <div class="region-actions">
+          <button class="btn btn-secondary" disabled>Coming</button>
+        </div>
+      `;
+    }
+
+    load();
+  </script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Journey — Calc'Ulus</title>
+  <link rel="stylesheet" href="/css/shared.css">
+  <link rel="stylesheet" href="/css/journey.css">
+</head>
+<body>
+  <div class="page wide" id="content"><div class="spinner"></div></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/avatar.js"></script>
+  <script src="/js/catalog.js"></script>
+  <script src="/js/map-pawn.js"></script>
+  <script src="/js/nav.js"></script>
+  <script>
+    if (!api.requireAuth()) throw 0;
+    renderNav('journey');
+
+    const user = api.getUser();
+    let state = null;
+    let selectedId = null;
+    let pawnId = null;
+
+    function buildingById(id) {
+      return state.village.buildings.find(b => b.id === id);
+    }
+
+    async function load() {
+      state = await api.journey.get();
+      if (!state || state.error) {
+        document.getElementById('content').innerHTML = `<p style="color:var(--red)">Could not load the journey.</p>`;
+        return;
+      }
+      pawnId = state.village.currentBuildingId || 'market';
+      selectedId = pawnId;
+      renderVillage();
+    }
+
+    function renderVillage() {
+      const buildings = state.village.buildings;
+      const pawn = buildingById(pawnId) || buildings[0];
+
+      const nodesHtml = buildings.map(b => `
+        <button class="map-node building status-${b.status} ${b.coming ? 'coming' : ''} ${b.id === selectedId ? 'selected' : ''}"
+                style="left:${b.x}%;top:${b.y}%"
+                data-building="${b.id}"
+                title="${b.name}${b.coming ? ' (still in dusk)' : ''}">
+          <div class="mn-pin">${b.status === 'locked' ? '🔒' : (b.status === 'coming' ? '🌙' : b.icon)}</div>
+          <span class="mn-name">${b.name}</span>
+          ${b.totalCount ? `<span class="building-progress">${b.coming ? b.totalCount + ' listed' : b.completedCount + '/' + b.totalCount}</span>` : ''}
+        </button>
+      `).join('');
+
+      document.getElementById('content').innerHTML = `
+        <div class="page-header">
+          <h1>${state.village.name}</h1>
+          <p>${state.village.blurb}</p>
+        </div>
+
+        <div class="journey-legend">
+          <span>You stand in the village square.</span>
+          <span>The Market has three wings: Logic from the Crier, The Bins from the Roster, and the Port from Shipment Orders. A mist trail leaves the north of the square for Misty Valley, where equation-signs lead to the mistwalker’s hoard. Opening the hoard unseals the Twilight Catacombs for linear systems and the Mapwright’s Tower for functions. Dashed dusk pins are syllabus crafts not yet written. Rush Hour is a side tide from Shipment Orders. The packing table, the Alchemical Wing, and Mutation Lab all open after Mysterious Crates. Delivery Portals open after crates, packing, and the wing. Orders 2 needs both Shipment Orders and the wizard’s hut. The Adventuring Hall is the shares-and-percents hub. Clear Kerfuffle 2 and a trapdoor opens to the Spider Kingdom. The Chromatica Gate is the color road.</span>
+        </div>
+
+        <div class="overworld village-ground" id="overworld">
+          ${nodesHtml}
+          <div class="map-pawn" id="mapPawn" style="left:${pawn.x}%;top:${pawn.y}%">
+            <div class="map-pawn-inner">${Avatar.canvasHtml(Avatar.fromUser(user), { className: 'sm', scale: 2 })}</div>
+          </div>
+        </div>
+
+        <div class="region-card" id="regionCard">${buildingHtml(buildingById(selectedId) || pawn)}</div>
+      `;
+
+      Avatar.hydrate(document.getElementById('content'));
+      document.getElementById('overworld').addEventListener('click', e => {
+        const btn = e.target.closest('[data-building]');
+        if (!btn) return;
+        selectBuilding(btn.dataset.building);
+      });
+    }
+
+    function selectBuilding(id) {
+      const from = buildingById(pawnId);
+      const to = buildingById(id);
+      if (!to) return;
+      selectedId = id;
+      document.querySelectorAll('.map-node').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.building === id);
+      });
+      document.getElementById('regionCard').innerHTML = buildingHtml(to);
+      MapPawn.walk(document.getElementById('mapPawn'), from, to);
+      pawnId = id;
+    }
+
+    function buildingHtml(b) {
+      const canEnter = b.status !== 'locked' && b.href;
+      const enterLabel = b.status === 'coming' ? 'See the listed floors' : 'Enter';
+      return `
+        <div>
+          <div class="rc-concept">${b.icon} ${b.name}</div>
+          <h3>${b.name}</h3>
+          <p class="rc-blurb">${b.blurb}</p>
+          ${b.totalCount && !b.coming ? `<p class="pw-meta">${b.completedCount} / ${b.totalCount} stalls or regions cleared</p>` : ''}
+          ${b.coming && b.totalCount ? `<p class="pw-meta">${b.totalCount} floors listed — not yet written</p>` : ''}
+          ${b.status === 'locked' ? `<p class="rc-locked">${b.lockHint || 'Closed for now — come back when later chapters open.'}</p>` : ''}
+          ${b.status === 'coming' ? `<p class="rc-locked">${b.lockHint || 'Still in dusk — listed on the syllabus, not yet written.'}</p>` : ''}
+        </div>
+        <div class="region-actions">
+          ${canEnter
+            ? `<a class="btn ${b.coming ? 'btn-secondary' : 'btn-primary'}" href="${b.href}">${enterLabel}</a>`
+            : `<button class="btn btn-secondary" disabled>Locked</button>`}
+        </div>
+      `;
+    }
+
+    load();
+  </script>
+</body>
+</html>

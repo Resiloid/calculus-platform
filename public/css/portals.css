@@ -1,0 +1,183 @@
+.dock {
+  position: relative;
+  min-height: 560px;
+  background:
+    radial-gradient(ellipse at 80% 40%, rgba(61, 184, 200, 0.18), transparent 50%),
+    radial-gradient(ellipse at 20% 80%, rgba(191, 145, 243, 0.14), transparent 46%),
+    linear-gradient(180deg, #141c28 0%, #1a2430 55%, #121810 100%);
+  border: 3px solid #2a3a58;
+  border-radius: 14px;
+  padding: 16px 14px 18px;
+  overflow: hidden;
+}
+.dock-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  min-height: 280px;
+  align-items: start;
+}
+.dock-col h3 {
+  font-size: 12px;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 10px;
+}
+.parcel-row, .portal-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 22px;
+  align-items: flex-end;
+  min-height: 500px;
+}
+.parcel-wrap {
+  width: 130px;
+  height: 156px;
+  flex-shrink: 0;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.parcel-wrap.dragging { cursor: grabbing; z-index: 6; }
+.parcel-wrap.selected .parcel {
+  outline: 2px solid var(--yellow);
+  outline-offset: 4px;
+}
+.parcel-wrap.gone { visibility: hidden; pointer-events: none; }
+.parcel-wrap.placed {
+  position: absolute;
+  margin: 0;
+}
+.parcel {
+  width: 72px;
+  height: 72px;
+  border-radius: 14px;
+  border: 3px solid #1b1228;
+  box-shadow: 0 4px 0 #1b1228, inset 0 0 0 2px rgba(255,255,255,0.18);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transform-origin: 50% 100%;
+  transition: transform 0.28s ease;
+  pointer-events: none;
+  position: relative;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.28), transparent 40%),
+    var(--ink, #3dba6a);
+}
+.parcel-pow {
+  position: absolute;
+  top: -10px;
+  right: -12px;
+  min-width: 28px;
+  background: #123040;
+  border: 2px solid #1b1228;
+  border-radius: 8px;
+  padding: 1px 6px;
+  font-size: 11px;
+  font-weight: 900;
+  color: #9be7f0;
+  line-height: 1.2;
+  box-shadow: 0 2px 0 #1b1228;
+}
+.parcel-amt {
+  font-weight: 900;
+  font-size: 15px;
+  color: #fff6e8;
+  text-shadow: 0 1px 2px #1b1228;
+}
+.parcel-tag {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--muted);
+}
+.portal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 50%;
+  border: 4px solid var(--ink, #3db8c8);
+  background:
+    radial-gradient(circle at 50% 40%, rgba(255,255,255,0.16), transparent 55%),
+    radial-gradient(circle at 50% 50%, #0d1520 0%, #1a2430 70%);
+  box-shadow: 0 0 16px rgba(61, 184, 200, 0.45), inset 0 0 0 2px #1b1228;
+  color: #fff6e8;
+  text-align: center;
+  padding: 8px;
+}
+.portal.filled {
+  outline: 2px solid #3dba6a;
+  outline-offset: 4px;
+  opacity: 0.72;
+}
+.portal.open {
+  outline: 2px solid var(--yellow);
+  outline-offset: 4px;
+}
+.portal .sci {
+  font-weight: 900;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.portal .gate-cap {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.spell-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.spell-card {
+  appearance: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 6px;
+  cursor: pointer;
+  color: var(--text);
+  text-align: center;
+}
+.spell-card:hover { border-color: var(--yellow); }
+.spell-card:disabled { opacity: 0.45; cursor: default; }
+.spell-card .pick-label { font-size: 11px; font-weight: 800; color: var(--muted); }
+.spell-sigil {
+  width: 42px; height: 36px;
+  margin: 0 auto 4px;
+  border-radius: 8px;
+  border: 2px solid #1b1228;
+  background: #1e3a4a;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 900; font-size: 15px; color: #9be7f0;
+}
+.clock {
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+  color: var(--yellow);
+}
+.dock-note {
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 8px;
+}
+.yard.pack-yard { grid-template-columns: minmax(0,1fr) 240px; margin-top: 10px; }
+
+@media (max-width: 800px) {
+  .dock-grid, .spell-grid { grid-template-columns: 1fr; }
+}

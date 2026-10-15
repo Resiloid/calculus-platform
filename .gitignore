@@ -1,0 +1,14 @@
+node_modules/
+.env
+.env.*
+!.env.example
+colormath.db
+*.db
+.DS_Store
+Documents/
+*.pages
+*.docx
+*.doc
+npm-debug.log*
+.idea/
+.vscode/

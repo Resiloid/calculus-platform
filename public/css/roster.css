@@ -1,0 +1,62 @@
+body.roster-page { display: flex; flex-direction: column; min-height: 100vh; }
+#app { flex: 1; width: 100%; max-width: 980px; margin: 0 auto; padding: 16px 20px 48px; }
+
+.roster-hero { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+.roster-hero h1 { font-size: 24px; font-weight: 900; }
+.roster-hero p { color: var(--muted); font-size: 14px; line-height: 1.45; }
+
+.mode-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.mode-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+  padding: 20px 16px; text-align: left; color: var(--text); cursor: pointer;
+}
+.mode-card:hover { border-color: var(--green); }
+.mode-card .mc-icon { font-size: 26px; margin-bottom: 6px; }
+.mode-card h3 { font-size: 17px; margin-bottom: 6px; }
+.mode-card p { color: var(--muted); font-size: 13px; line-height: 1.45; }
+
+.hud { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+.timer { font-size: 28px; font-weight: 900; color: var(--yellow); font-variant-numeric: tabular-nums; }
+
+.legend {
+  font-size: 12px; color: var(--muted); margin-bottom: 10px; font-weight: 600;
+}
+.cry-card, .lesson-card, .complete-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 22px;
+}
+.complete-card { text-align: center; max-width: 480px; margin: 32px auto; }
+.complete-btns { display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+.given { color: var(--muted); font-size: 12px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase; margin-bottom: 8px; }
+
+.chalk {
+  background: #243028;
+  border: 3px solid #4a6a54;
+  border-radius: 10px;
+  padding: 18px 16px;
+  color: #e8f0d8;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  margin: 8px 0 16px;
+  text-align: center;
+}
+.claim-line { font-size: 18px; font-weight: 800; line-height: 1.4; margin-bottom: 16px; }
+
+.judge-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.judge-btn {
+  padding: 16px 10px; border-radius: 12px; border: 2px solid var(--border);
+  background: var(--bg); color: var(--text); font-weight: 800; font-size: 15px;
+}
+.judge-btn:hover { border-color: var(--accent); }
+.judge-btn.true:hover { border-color: var(--green); }
+.judge-btn.false:hover { border-color: var(--red); }
+
+.fb { margin-top: 14px; padding: 12px; border-radius: 10px; font-size: 14px; line-height: 1.45; }
+.fb.ok { background: rgba(63,185,80,0.12); color: var(--green); }
+.fb.bad { background: rgba(248,81,73,0.12); color: var(--red); }
+.toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+
+@media (max-width: 720px) {
+  .mode-grid, .judge-row { grid-template-columns: 1fr; }
+}

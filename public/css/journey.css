@@ -1,0 +1,374 @@
+/* Chromatica Trail — overworld map */
+.overworld {
+  position: relative;
+  height: 460px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 20% 80%, rgba(63,185,80,0.18), transparent 50%),
+    radial-gradient(ellipse at 80% 20%, rgba(88,166,255,0.16), transparent 45%),
+    radial-gradient(ellipse at 55% 55%, rgba(191,145,243,0.10), transparent 40%),
+    linear-gradient(180deg, #15201c 0%, #1a2430 45%, #12181f 100%);
+  margin-bottom: 18px;
+}
+.overworld::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+  background-size: 24px 24px;
+  pointer-events: none;
+}
+
+.trail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.trail-line {
+  fill: none;
+  stroke: rgba(227, 179, 65, 0.45);
+  stroke-width: 1.4;
+  stroke-dasharray: 2.2 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.trail-line.side {
+  stroke: rgba(155, 126, 217, 0.7);
+  stroke-width: 1.2;
+  stroke-dasharray: 0.9 1.8;
+}
+.trail-line.bins {
+  stroke: rgba(63, 185, 80, 0.42);
+}
+.trail-line.port {
+  stroke: rgba(88, 180, 200, 0.55);
+}
+.trail-line.section-bridge {
+  stroke: rgba(227, 179, 65, 0.28);
+  stroke-dasharray: 1.2 2.4;
+}
+
+.map-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+  pointer-events: none;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: rgba(227, 179, 65, 0.55);
+  text-shadow: 0 1px 3px #000;
+}
+.map-label.bins { color: rgba(139, 209, 124, 0.6); }
+.map-label.port { color: rgba(120, 210, 220, 0.7); }
+.map-label.valley { color: rgba(143, 208, 216, 0.75); }
+.map-label.valley.treasure { color: rgba(227, 179, 65, 0.7); }
+.trail-line.valley {
+  stroke: rgba(143, 208, 216, 0.55);
+}
+
+.map-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 54px;
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  z-index: 2;
+}
+.map-node .mn-pin {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 3px solid #1b1228;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  margin: 0 auto 4px;
+  box-shadow: 0 4px 0 #1b1228;
+  transition: transform 0.12s;
+}
+.map-node:hover .mn-pin { transform: translateY(-2px); }
+.map-node .mn-name {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text);
+  text-shadow: 0 1px 3px #000;
+  white-space: nowrap;
+}
+.map-node.valley .mn-name {
+  white-space: normal;
+  max-width: 92px;
+  text-align: center;
+  line-height: 1.15;
+}
+.map-node.status-locked .mn-pin {
+  background: #2b323c;
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.map-node.status-locked { cursor: not-allowed; }
+.map-node.status-unlocked .mn-pin {
+  background: #3d7ea6;
+  animation: pulse 1.8s ease-in-out infinite;
+}
+.map-node.status-completed .mn-pin {
+  background: #2f6b3a;
+}
+.map-node.side .mn-pin {
+  border-radius: 10px;
+  border-style: dashed;
+  background: #4a3a6a;
+}
+.map-node.side.status-unlocked .mn-pin { background: #5a4580; }
+.map-node.side.status-completed .mn-pin { background: #3d4a68; }
+.map-node.side .mn-name { color: #c4b0e8; }
+.map-node.port.status-unlocked .mn-pin { background: #2a7a88; }
+.map-node.port.status-completed .mn-pin { background: #1f5a62; }
+.map-node.port .mn-name { color: #b8e4ea; }
+.map-node.valley.status-unlocked .mn-pin { background: #4a7a88; }
+.map-node.valley.status-completed .mn-pin { background: #2f5a62; }
+.map-node.valley .mn-name { color: #c8e8ee; }
+.map-node.coming .mn-pin {
+  background: #2a3830;
+  border-style: dashed;
+  border-color: #4a6a54;
+  opacity: 0.7;
+}
+.map-node.selected .mn-pin {
+  outline: 2px solid #e3b341;
+  outline-offset: 3px;
+}
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 4px 0 #1b1228, 0 0 0 0 rgba(88,166,255,0.5); }
+  50%      { box-shadow: 0 4px 0 #1b1228, 0 0 0 8px rgba(88,166,255,0); }
+}
+
+.map-pawn {
+  position: absolute;
+  transform: translate(-50%, -110%);
+  z-index: 3;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 0 rgba(0,0,0,0.45));
+  transition: left 0.45s cubic-bezier(.4,.15,.2,1), top 0.45s cubic-bezier(.4,.15,.2,1);
+}
+.map-pawn .map-pawn-inner {
+  display: block;
+}
+.map-pawn.walking .map-pawn-inner {
+  animation: pawn-step 0.28s ease-in-out infinite;
+}
+@keyframes pawn-step {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-7px); }
+}
+
+.region-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px 22px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 16px;
+  align-items: center;
+}
+.region-card h3 { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+.region-card .rc-concept {
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+.region-card .rc-blurb { color: var(--muted); font-size: 14px; line-height: 1.5; }
+.region-card .rc-locked { color: var(--yellow); font-size: 13px; margin-top: 8px; }
+.region-actions { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+
+.journey-legend {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
+  margin: 10px 0 16px;
+  font-weight: 600;
+}
+.legend-dot {
+  display: inline-block;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.overworld.village-ground {
+  height: 620px;
+  background:
+    radial-gradient(ellipse at 50% 70%, rgba(227,179,65,0.12), transparent 45%),
+    radial-gradient(ellipse at 25% 40%, rgba(63,185,80,0.16), transparent 40%),
+    radial-gradient(ellipse at 78% 35%, rgba(88,166,255,0.12), transparent 40%),
+    linear-gradient(180deg, #1c2830 0%, #243428 50%, #1a2218 100%);
+}
+.overworld.market-ground {
+  height: 500px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(180, 210, 220, 0.28), transparent 32%),
+    radial-gradient(ellipse at 30% 70%, rgba(227,179,65,0.22), transparent 50%),
+    radial-gradient(ellipse at 70% 30%, rgba(248,81,73,0.10), transparent 40%),
+    radial-gradient(ellipse at 40% 100%, rgba(56,140,180,0.38), transparent 46%),
+    linear-gradient(180deg, #2a2218 0%, #1e2418 48%, #163038 100%);
+}
+.overworld.academy-ground {
+  background:
+    radial-gradient(ellipse at 40% 60%, rgba(227,179,65,0.14), transparent 50%),
+    radial-gradient(ellipse at 80% 25%, rgba(191,145,243,0.12), transparent 40%),
+    linear-gradient(180deg, #241c28 0%, #1a1824 55%, #121018 100%);
+}
+.overworld.tower-ground {
+  height: 620px;
+  background:
+    radial-gradient(ellipse at 50% 8%, rgba(88,166,255,0.28), transparent 22%),
+    radial-gradient(ellipse at 30% 70%, rgba(227,179,65,0.12), transparent 42%),
+    radial-gradient(ellipse at 70% 40%, rgba(63,185,80,0.10), transparent 36%),
+    linear-gradient(180deg, #1a2838 0%, #141c28 55%, #10141c 100%);
+}
+.trail-line.tower {
+  stroke: #79c0ff;
+  stroke-width: 1.4;
+  stroke-dasharray: 3 2;
+}
+.map-node.tower.status-unlocked .mn-pin { background: #3d7ea6; }
+.map-node.tower.status-completed .mn-pin { background: #2a4868; }
+.map-node.tower .mn-name { color: #c8e0f8; }
+.map-label.tower { color: #9ecbff; }
+.overworld.chromatica-ground {
+  height: 560px;
+}
+  height: 560px;
+  background:
+    radial-gradient(ellipse at 50% 20%, rgba(74,106,84,0.28), transparent 40%),
+    radial-gradient(ellipse at 70% 70%, rgba(227,179,65,0.08), transparent 42%),
+    linear-gradient(180deg, #1a241c 0%, #141c18 55%, #101410 100%);
+}
+.overworld.coming-tall {
+  height: 640px;
+  background:
+    radial-gradient(ellipse at 50% 8%, rgba(88,166,255,0.16), transparent 28%),
+    radial-gradient(ellipse at 40% 70%, rgba(74,106,84,0.22), transparent 42%),
+    linear-gradient(180deg, #182028 0%, #141c18 55%, #101410 100%);
+}
+.trail-line.coming {
+  stroke: #4a6a54;
+  stroke-width: 1.4;
+  stroke-dasharray: 4 3;
+}
+.map-node.building.status-coming .mn-pin {
+  background: #2a3830;
+  border-style: dashed;
+  border-color: #4a6a54;
+  opacity: 0.85;
+}
+.map-node.building.status-coming .mn-name { color: #9bb8a4; }
+.overworld.guild-ground {
+  height: 520px;
+  background:
+    radial-gradient(ellipse at 35% 70%, rgba(227,179,65,0.20), transparent 50%),
+    radial-gradient(ellipse at 75% 30%, rgba(138,90,50,0.18), transparent 42%),
+    linear-gradient(180deg, #2a2218 0%, #1c1814 55%, #14100c 100%);
+}
+.overworld.wizard-ground {
+  background:
+    radial-gradient(ellipse at 40% 30%, rgba(191,145,243,0.22), transparent 48%),
+    radial-gradient(ellipse at 70% 75%, rgba(227,179,65,0.12), transparent 40%),
+    radial-gradient(circle at 18% 22%, rgba(255,246,232,0.14), transparent 8%),
+    radial-gradient(circle at 82% 18%, rgba(255,246,232,0.10), transparent 6%),
+    linear-gradient(180deg, #1a1430 0%, #24301c 62%, #1a2414 100%);
+}
+.overworld.catacombs-ground {
+  height: 580px;
+  background:
+    radial-gradient(ellipse at 18% 18%, rgba(227,179,65,0.22), transparent 20%),
+    radial-gradient(ellipse at 70% 70%, rgba(140,90,200,0.20), transparent 42%),
+    radial-gradient(ellipse at 40% 50%, rgba(80,40,70,0.28), transparent 48%),
+    linear-gradient(180deg, #2a1c28 0%, #1a1420 55%, #100c14 100%);
+}
+.trail-line.catacombs {
+  stroke: #c4a06a;
+  stroke-width: 1.4;
+  stroke-dasharray: 3 2;
+}
+.map-node.catacombs.status-unlocked .mn-pin { background: #8a5a28; }
+.map-node.catacombs.status-completed .mn-pin { background: #3a2a48; }
+.map-node.catacombs .mn-name { color: #ecd8b0; }
+.map-label.catacombs { color: #e3c48a; }
+.valley-chest {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  pointer-events: none;
+  width: 40px; height: 40px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  background: #5a4820;
+  border: 2px solid #1b1228;
+  box-shadow: 0 0 18px rgba(227,179,65,0.45);
+}
+.valley-chest.open {
+  background: #6a7a88;
+  box-shadow: 0 0 22px rgba(180, 220, 255, 0.75);
+}
+.catacombs-chest {
+  background: #2a1830;
+  box-shadow: 0 0 18px rgba(90, 50, 140, 0.45);
+}
+.catacombs-chest.open {
+  background: #3a2850;
+  box-shadow: 0 0 22px rgba(140, 90, 220, 0.75);
+}
+.map-exit {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  color: #c8e8ee;
+  text-decoration: none;
+  background: rgba(20, 36, 44, 0.85);
+  border: 1px dashed #8fd0d8;
+  border-radius: 999px;
+  padding: 6px 12px;
+  text-shadow: 0 1px 3px #000;
+}
+.map-exit:hover { color: #fff6e8; text-decoration: none; border-color: #e3b341; }
+
+.map-node.building .mn-pin {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  font-size: 26px;
+}
+.building-progress {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--yellow);
+  text-shadow: 0 1px 3px #000;
+}
+
+@media (max-width: 680px) {
+  .overworld { height: 380px; }
+  .region-card { grid-template-columns: 1fr; }
+  .region-actions { align-items: stretch; }
+  .map-node .mn-name { display: none; }
+}

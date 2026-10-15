@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profile — ColorMath</title>
+  <link rel="stylesheet" href="/css/shared.css">
+  <style>
+    .profile-header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 28px;
+    }
+    .profile-info h2 { font-size: 24px; font-weight: 800; }
+    .profile-info p  { color: var(--muted); font-size: 13px; margin-top: 3px; }
+    .color-picker-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .color-swatch-btn {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.1s;
+    }
+    .color-swatch-btn.active   { border-color: #fff; transform: scale(1.2); }
+    .color-swatch-btn:hover    { transform: scale(1.15); }
+    .save-avatar-btn {
+      padding: 10px 22px;
+      background: var(--accent);
+      color: #0d1117;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    .save-avatar-btn:hover { background: #79b8ff; }
+    .ghost-btn {
+      padding: 10px 18px;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    .ghost-btn:hover { color: var(--text); border-color: var(--text); }
+    .avatar-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    .avatar-summary {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .avatar-summary.is-hidden { display: none; }
+    .avatar-summary .summary-info { flex: 1; }
+    .avatar-summary .summary-info p { margin-top: 6px; }
+    .level-table td:first-child { font-weight: 600; }
+    @media (max-width: 600px) {
+      .avatar-summary { flex-direction: column; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page" id="content"><div class="spinner"></div></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/avatar.js"></script>
+  <script src="/js/nav.js"></script>
+  <script>
+    if (!api.requireAuth()) throw 0;
+    renderNav('profile');
+
+    const AVATAR_COLORS = ['#58a6ff','#3fb950','#bf91f3','#e3b341','#f85149','#39d353','#ff7b72','#79c0ff'];
+    const LEVEL_NAMES   = {
+      'vec-add':'Vector Addition','vec-sub':'Vector Subtraction',
+      'mat-add':'Matrix Addition','mat-sub':'Matrix Subtraction',
+      'mat-vec':'Matrix × Vector','mat-mul':'Matrix × Matrix',
+    };
+    const SLOT_LABELS = { head: 'Head', torso: 'Torso', weapon: 'Weapon' };
+
+    let pickedColor = null;
+    let draft = Avatar.DEFAULT;
+    let savedLoadout = Avatar.DEFAULT;
+    let editorOpen = false;
+
+    let ownedUnlocks = [];
+
+    async function load() {
+      const data = await api.profile.get();
+      if (!data?.user) {
+        document.getElementById('content').innerHTML = `<p style="color:var(--red)">Failed to load profile.</p>`;
+        return;
+      }
+
+      const { user, stats, levelBests, achievements } = data;
+      const achCount  = (achievements || []).filter(a => a.unlocked).length;
+      ownedUnlocks = user.unlocks || [];
+      pickedColor = user.avatarColor || user.avatar_color || '#58a6ff';
+      draft = Avatar.fromUser(user);
+      savedLoadout = { ...draft };
+      editorOpen = false;
+
+      const colorSwatches = AVATAR_COLORS.map(c => `
+        <button class="color-swatch-btn ${c === pickedColor ? 'active' : ''}"
+                style="background:${c}" data-color="${c}" title="${c}"></button>
+      `).join('');
+
+      const levelMap = {};
+      (levelBests || []).forEach(r => {
+        if (!levelMap[r.level_id]) levelMap[r.level_id] = {};
+        levelMap[r.level_id][r.difficulty] = r;
+      });
+
+      const levelRows = Object.keys(LEVEL_NAMES).map(id => {
+        const easy = levelMap[id]?.easy;
+        const hard = levelMap[id]?.hard;
+        return `
+          <tr>
+            <td>${LEVEL_NAMES[id]}</td>
+            <td>${easy ? starsHtml(easy.best_stars) + ` <small style="color:var(--muted)">${easy.best_pct}%</small>` : '<span style="color:var(--muted)">—</span>'}</td>
+            <td>${hard ? starsHtml(hard.best_stars) + ` <small style="color:var(--muted)">${hard.best_pct}%</small>` : '<span style="color:var(--muted)">—</span>'}</td>
+          </tr>`;
+      }).join('');
+
+      document.getElementById('content').innerHTML = `
+        <div class="page-header">
+          <h1>${user.username}</h1>
+          <p>Member since ${fmtDate(user.created_at)} &nbsp;·&nbsp; ${achCount} achievements</p>
+        </div>
+
+        <div class="profile-header">
+          <div class="section-title">Your Avatar</div>
+          <p style="color:var(--muted);margin:-8px 0 18px;font-size:14px">
+            This character represents you in every game. Three slots for now — more can be added later.
+          </p>
+
+          <div id="avatarSummary" class="avatar-summary">
+            <div class="px-avatar-frame" id="summaryFrame">
+              ${Avatar.canvasHtml(draft, { className: 'lg', scale: 4 })}
+            </div>
+            <div class="summary-info">
+              <div id="summaryLabels"></div>
+              <button class="save-avatar-btn" id="openEditorBtn" style="margin-top:14px">Customize</button>
+            </div>
+          </div>
+
+          <div id="avatarEditor" class="avatar-workshop" hidden>
+            <div class="workshop-preview">
+              <div id="previewWrap">${Avatar.canvasHtml(draft, { className: 'xl', scale: 6 })}</div>
+              <div class="slot-labels" id="slotLabels"></div>
+              <div class="color-picker-row" style="justify-content:center;margin-top:12px">
+                <span style="font-size:11px;color:var(--muted);font-weight:700">Nameplate</span>
+                <div id="swatches">${colorSwatches}</div>
+              </div>
+              <div class="avatar-actions">
+                <button class="ghost-btn" id="cancelAvatarBtn">Cancel</button>
+                <button class="save-avatar-btn" id="saveAvatarBtn">Save Avatar</button>
+              </div>
+            </div>
+            <div class="workshop-slots" id="slotPickers"></div>
+          </div>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-card">
+            <div class="stat-value">${stats?.total_games || 0}</div>
+            <div class="stat-label">Games Played</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value green">
+              ${stats?.total_correct || 0} <span style="font-size:16px;font-weight:500">/ ${stats?.total_questions || 0}</span>
+            </div>
+            <div class="stat-label">Correct Answers</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value yellow">${stats?.total_stars || 0}</div>
+            <div class="stat-label">⭐ Stars</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value purple">${stats?.best_streak || 0}</div>
+            <div class="stat-label">🔥 Best Streak</div>
+          </div>
+        </div>
+
+        <div class="section-title">Level Breakdown</div>
+        <div class="table-wrap">
+          <table class="level-table">
+            <thead><tr><th>Level</th><th>🎨 Easy (best)</th><th>🔢 Hard (best)</th></tr></thead>
+            <tbody>${levelRows}</tbody>
+          </table>
+        </div>
+      `;
+
+      renderSlotPickers();
+      refreshPreview();
+      refreshSummary();
+      setEditorOpen(false);
+      Avatar.hydrate(document.getElementById('content'));
+
+      document.getElementById('swatches').addEventListener('click', e => {
+        const btn = e.target.closest('[data-color]');
+        if (!btn) return;
+        pickedColor = btn.dataset.color;
+        document.querySelectorAll('.color-swatch-btn').forEach(b => b.classList.toggle('active', b.dataset.color === pickedColor));
+      });
+
+      document.getElementById('openEditorBtn').addEventListener('click', () => setEditorOpen(true));
+      document.getElementById('cancelAvatarBtn').addEventListener('click', cancelEditor);
+      document.getElementById('saveAvatarBtn').addEventListener('click', saveAvatar);
+    }
+
+    function renderSlotPickers() {
+      const wrap = document.getElementById('slotPickers');
+      wrap.innerHTML = ['head', 'torso', 'weapon'].map(slot => {
+        const opts = Avatar.SLOTS[slot].map(opt => {
+            const locked = !Avatar.canEquip(slot, opt.id, ownedUnlocks);
+          const preview = Avatar.normalize({ ...draft, [slot]: opt.id });
+          const lockTitle = opt.unlock === 'dark-hoard'
+            ? 'Open the Treasure in the Dark to claim this garment'
+            : (opt.unlock === 'mist-hoard' ? 'Open the mistwalker’s hoard to claim this arm' : opt.name);
+          const lockTag = opt.unlock === 'dark-hoard' ? '🔒 Dark' : '🔒 Hoard';
+          return `
+            <button class="slot-opt ${draft[slot] === opt.id ? 'active' : ''} ${locked ? 'locked' : ''}"
+                    data-slot="${slot}" data-id="${opt.id}" ${locked ? 'disabled' : ''}
+                    title="${locked ? lockTitle : opt.name}">
+              ${Avatar.canvasHtml(preview, { scale: 2, className: opt.unlock === 'dark-hoard' ? 'shadow-glow' : (opt.unlock ? 'mist-glow' : '') })}
+              <span>${opt.name}</span>
+              ${locked ? '<span class="lock-tag">' + lockTag + '</span>' : ''}
+            </button>`;
+        }).join('');
+        return `
+          <div>
+            <div class="section-title" style="margin-bottom:8px">${SLOT_LABELS[slot]}</div>
+            <div class="slot-grid">${opts}</div>
+          </div>`;
+      }).join('');
+
+      Avatar.hydrate(wrap);
+      wrap.onclick = e => {
+        const btn = e.target.closest('[data-slot]');
+        if (!btn || btn.disabled || btn.classList.contains('locked')) return;
+        draft = Avatar.normalize({ ...draft, [btn.dataset.slot]: btn.dataset.id });
+        renderSlotPickers();
+        refreshPreview();
+      };
+    }
+
+    function slotNameHtml(loadout) {
+      return ['head', 'torso', 'weapon'].map(slot => {
+        const opt = Avatar.getOption(slot, loadout[slot]);
+        return `${SLOT_LABELS[slot]}: <strong style="color:var(--text)">${opt.name}</strong>`;
+      }).join('<br>');
+    }
+
+    function refreshPreview() {
+      const wrap = document.getElementById('previewWrap');
+      wrap.innerHTML = Avatar.canvasHtml(draft, { className: 'xl', scale: 6 });
+      Avatar.hydrate(wrap);
+      document.getElementById('slotLabels').innerHTML = slotNameHtml(draft);
+    }
+
+    function refreshSummary() {
+      const frame = document.getElementById('summaryFrame');
+      frame.innerHTML = Avatar.canvasHtml(savedLoadout, { className: 'lg', scale: 4 });
+      Avatar.hydrate(frame);
+      document.getElementById('summaryLabels').innerHTML = slotNameHtml(savedLoadout);
+    }
+
+    function setEditorOpen(open) {
+      editorOpen = open;
+      const editor  = document.getElementById('avatarEditor');
+      const summary = document.getElementById('avatarSummary');
+      editor.classList.toggle('is-open', open);
+      editor.hidden = !open;
+      summary.classList.toggle('is-hidden', open);
+      summary.hidden = open;
+      if (open) {
+        renderSlotPickers();
+        refreshPreview();
+      }
+    }
+
+    function cancelEditor() {
+      draft = { ...savedLoadout };
+      setEditorOpen(false);
+    }
+
+    function refreshNavAvatar() {
+      const canvas = document.querySelector('.top-nav canvas.px-avatar');
+      if (!canvas) return;
+      canvas.dataset.head = draft.head;
+      canvas.dataset.torso = draft.torso;
+      canvas.dataset.weapon = draft.weapon;
+      Avatar.paint(canvas, draft);
+    }
+
+    async function saveAvatar() {
+      const result = await api.profile.update({ avatarColor: pickedColor, avatar: draft });
+      if (result?.error) { showToast(result.error, 'error'); return; }
+      const u = api.getUser();
+      savedLoadout = { ...draft };
+      api.setAuth(api.getToken(), { ...u, avatarColor: pickedColor, avatar: draft });
+      refreshNavAvatar();
+      refreshSummary();
+      setEditorOpen(false);
+      showToast('Avatar saved!', 'success');
+    }
+
+    load();
+  </script>
+</body>
+</html>

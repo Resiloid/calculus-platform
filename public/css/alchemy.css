@@ -1,0 +1,177 @@
+.bench {
+  position: relative;
+  min-height: 340px;
+  background:
+    radial-gradient(ellipse at 50% 20%, rgba(191,145,243,0.16), transparent 50%),
+    linear-gradient(180deg, #1a1430 0%, #1c2430 55%, #141810 100%);
+  border: 3px solid #3a2a58;
+  border-radius: 14px;
+  padding: 18px 16px 20px;
+  overflow: hidden;
+}
+.bench-grid {
+  display: grid;
+  grid-template-columns: 1fr auto 160px;
+  gap: 12px;
+  align-items: end;
+  min-height: 280px;
+}
+.vial-stage {
+  position: relative;
+  min-height: 300px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.vial-wrap {
+  width: 140px;
+  height: 280px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  z-index: 2;
+}
+.vial-wrap.ready { filter: drop-shadow(0 0 10px rgba(227, 179, 65, 0.55)); }
+.vial-wrap.dragging { cursor: grabbing; z-index: 5; }
+.vial-ghost {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--muted);
+  margin-bottom: 24px;
+}
+.vial {
+  width: 88px;
+  height: 160px;
+  position: relative;
+  margin: 0 auto;
+  transform-origin: 50% 100%;
+  transition: transform 0.35s ease;
+  pointer-events: none;
+}
+.vial.mini {
+  width: 48px;
+  height: 86px;
+  transform: none;
+  transition: none;
+}
+.vial-neck {
+  position: absolute;
+  left: 50%; top: 0;
+  width: 22px; height: 28px;
+  margin-left: -11px;
+  background: rgba(200, 230, 255, 0.18);
+  border: 3px solid #c5d0dc;
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+}
+.vial-body {
+  position: absolute;
+  left: 8px; right: 8px; top: 24px; bottom: 0;
+  background: rgba(200, 230, 255, 0.10);
+  border: 3px solid #c5d0dc;
+  border-radius: 8px 8px 18px 18px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.15);
+}
+.vial-liquid {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: var(--fill, 78%);
+  background: linear-gradient(180deg, rgba(255,255,255,0.35), transparent 28%), var(--pot, #3dba6a);
+  transition: height 0.45s ease;
+}
+.vial-liquid.pour {
+  animation: pour-in 0.7s ease-out;
+}
+@keyframes pour-in {
+  from { height: 0; }
+  to { height: var(--fill, 78%); }
+}
+.vial-amt {
+  position: absolute;
+  left: 0; right: 0; bottom: 10px;
+  text-align: center;
+  font-weight: 900;
+  font-size: 14px;
+  color: #fff6e8;
+  text-shadow: 0 1px 2px #1b1228;
+  z-index: 1;
+}
+.neg-box {
+  width: 132px;
+  min-height: 118px;
+  background: linear-gradient(180deg, #8a5a28, #5c3a1e);
+  border: 3px solid #1b1228;
+  border-radius: 10px;
+  box-shadow: 0 5px 0 #1b1228, inset 0 0 0 2px #d4b06a;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px 8px 12px;
+  position: relative;
+}
+.neg-box.open { outline: 2px solid var(--yellow); outline-offset: 4px; }
+.neg-box.filled { min-height: 150px; outline: 2px solid #3dba6a; outline-offset: 3px; }
+.vial.mini .vial-neck { width: 14px; height: 16px; margin-left: -7px; }
+.vial.mini .vial-amt { display: none; }
+.neg-box .frac {
+  font-weight: 900;
+  font-size: 22px;
+  color: #fff6e8;
+}
+.neg-box .pow {
+  font-size: 13px;
+  font-weight: 800;
+  color: #e3b341;
+}
+.neg-box .box-cap { font-size: 11px; color: #c4a06a; font-weight: 800; letter-spacing: 0.4px; }
+.bench-note {
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 8px;
+}
+.spell-grid {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.spell-card {
+  appearance: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 4px;
+  cursor: pointer;
+  color: var(--text);
+  text-align: center;
+}
+.spell-card:hover { border-color: var(--yellow); }
+.spell-card.chosen { border-color: var(--yellow); box-shadow: 0 0 0 1px var(--yellow); }
+.spell-card:disabled { opacity: 0.45; cursor: default; }
+.spell-sigil {
+  width: 28px; height: 36px;
+  margin: 0 auto 4px;
+  border-radius: 4px 4px 10px 10px;
+  border: 2px solid #1b1228;
+  background: #3d2a6e;
+  position: relative;
+}
+.spell-sigil span {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 900; font-size: 13px; color: #fff6e8;
+}
+.spell-card .pick-label { font-size: 11px; font-weight: 800; color: var(--muted); }
+.yard.pack-yard { grid-template-columns: minmax(0,1fr) 240px; margin-top: 10px; }
+
+@media (max-width: 800px) {
+  .spell-grid, .bench-grid { grid-template-columns: 1fr; }
+  .vial { height: 130px; }
+}

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Misty Valley — Calc'Ulus</title>
+  <link rel="stylesheet" href="/css/shared.css">
+  <link rel="stylesheet" href="/css/journey.css">
+</head>
+<body>
+  <div class="page wide" id="content"><div class="spinner"></div></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/avatar.js"></script>
+  <script src="/js/catalog.js"></script>
+  <script src="/js/map-pawn.js"></script>
+  <script src="/js/nav.js"></script>
+  <script>
+    if (!api.requireAuth()) throw 0;
+    renderNav('journey');
+
+    const user = api.getUser();
+    let area = null;
+    let selectedId = null;
+    let pawnId = null;
+
+    function nodeById(id) {
+      return area.nodes.find(n => n.id === id);
+    }
+
+    async function load() {
+      const state = await api.journey.get();
+      if (!state || state.error || !state.areas.valley) {
+        document.getElementById('content').innerHTML = `<p style="color:var(--red)">Could not load Misty Valley.</p>`;
+        return;
+      }
+      area = state.areas.valley;
+      pawnId = area.currentNodeId || area.nodes[0].id;
+      selectedId = pawnId;
+      render();
+    }
+
+    function render() {
+      const track = area.nodes.filter(n => !n.side);
+      const summit = area.nodes.find(n => n.id === 'val-summit');
+      const hoardOpen = summit && summit.status === 'completed';
+      const pawnNode = nodeById(pawnId) || track[0];
+
+      const nodesHtml = area.nodes.map(n => `
+        <button class="map-node valley status-${n.status} ${n.coming ? 'coming' : ''} ${n.id === selectedId ? 'selected' : ''}"
+                style="left:${n.x}%;top:${n.y}%"
+                data-node="${n.id}"
+                title="${n.name}${n.coming ? ' (still in fog)' : ''}">
+          <div class="mn-pin">${n.status === 'locked' && !n.coming ? '🔒' : ((n.concept && n.concept.icon) || '🏔️')}</div>
+          <span class="mn-name">${n.name}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('content').innerHTML = `
+        <div class="page-header">
+          <h1>🌫️ ${area.name}</h1>
+          <p>${area.blurb}</p>
+        </div>
+
+        <div class="journey-legend">
+          <span><a href="/journey.html">← Calc'Ulus square</a></span>
+          <span><a href="/market.html">Market trail</a></span>
+          <span><i class="legend-dot" style="background:#4a7a88"></i> Open sign</span>
+          <span><i class="legend-dot" style="background:#2f6b3a"></i> Cleared</span>
+          <span>${area.completedCount} / ${area.totalCount} signs</span>
+        </div>
+
+        <div class="overworld valley-ground" id="overworld">
+          <svg class="trail" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <polyline class="trail-line valley" points="14,88 26,74 38,62 50,50"></polyline>
+            <polyline class="trail-line valley" points="50,50 32,38 18,26"></polyline>
+            <polyline class="trail-line valley" points="50,50 64,40 70,28"></polyline>
+            <polyline class="trail-line valley" points="18,26 34,16 50,12"></polyline>
+            <polyline class="trail-line valley" points="70,28 62,16 50,12"></polyline>
+            <polyline class="trail-line valley" points="50,12 90,10"></polyline>
+            <polyline class="trail-line valley" points="90,10 84,22"></polyline>
+            <polyline class="trail-line coming" points="84,22 92,36 92,50"></polyline>
+          </svg>
+          <div class="map-label valley" style="left:14%;top:94%">Misty Approach</div>
+          <div class="map-label valley" style="left:26%;top:80%">Misty Thicket</div>
+          <div class="map-label valley" style="left:38%;top:68%">Split Gorge</div>
+          <div class="map-label valley" style="left:58%;top:56%">Ascent</div>
+          <div class="map-label valley" style="left:10%;top:18%">Vieta’s Pitfalls</div>
+          <div class="map-label valley" style="left:88%;top:42%">Discrimmed Root Valley</div>
+          <div class="map-label valley treasure" style="left:90%;top:4%">Mistwalker’s hoard</div>
+          <div class="map-label valley" style="left:70%;top:28%">Riddler</div>
+          <div class="map-label valley" style="left:78%;top:42%">Factoring Cairn</div>
+          <div class="valley-chest${hoardOpen ? ' open' : ''}" style="left:90%;top:10%" title="${hoardOpen ? 'The mistwalker’s hoard is open' : 'The mistwalker’s treasure'}">✨</div>
+          ${hoardOpen ? '<a class="map-exit" href="/catacombs.html" style="left:78%;top:6%">Twilight Catacombs</a>' : ''}
+          ${nodesHtml}
+          <div class="map-pawn" id="mapPawn" style="left:${pawnNode.x}%;top:${pawnNode.y}%">
+            <div class="map-pawn-inner">${Avatar.canvasHtml(Avatar.fromUser(user), { className: 'sm', scale: 2 })}</div>
+          </div>
+        </div>
+
+        <div class="region-card" id="regionCard">${valleyHtml(nodeById(selectedId) || pawnNode)}</div>
+      `;
+
+      Avatar.hydrate(document.getElementById('content'));
+      document.getElementById('overworld').addEventListener('click', e => {
+        const btn = e.target.closest('[data-node]');
+        if (!btn) return;
+        selectNode(btn.dataset.node);
+      });
+    }
+
+    function selectNode(id) {
+      const from = nodeById(pawnId);
+      const to = nodeById(id);
+      if (!to) return;
+      selectedId = id;
+      document.querySelectorAll('.map-node').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.node === id);
+      });
+      document.getElementById('regionCard').innerHTML = valleyHtml(to);
+      MapPawn.walk(document.getElementById('mapPawn'), from, to);
+      pawnId = id;
+    }
+
+    function valleyHtml(n) {
+      const canPlay = !n.coming && (n.status === 'unlocked' || n.status === 'completed');
+      const href = Catalog.playUrl(n.conceptId, 'journey', n.id);
+      const CTAS = {
+        'eq-powroot': ['Begin the ascent', 'Climb the ridge again'],
+        'eq-frac': ['Enter the gorge', 'Walk the gorge again'],
+        'eq-ops': ['Enter the thicket', 'Walk the thicket again'],
+        'eq-linear': ['Follow the wanderer', 'Walk the approach again'],
+        'eq-vieta-1': ['Enter the pitfalls', 'Walk the pitfalls again'],
+        'eq-vieta-2': ['Enter the deep pits', 'Walk the deep pits again'],
+        'eq-disc-1': ['Enter the root valley', 'Walk the valley again'],
+        'eq-disc-2': ['Enter the deep valley', 'Walk the deep valley again'],
+        'eq-summit': ['Climb the summit', 'Walk the summit again'],
+        'eq-words': ['Ask the riddler', 'Hear the riddles again'],
+      };
+      const pair = CTAS[n.conceptId] || ['Enter', 'Walk again'];
+      const cta = n.status === 'completed' ? pair[1] : pair[0];
+      const icon = (n.concept && n.concept.icon) || '🏔️';
+      const label = (n.concept && n.concept.label) || n.name;
+      const desc = (n.concept && n.concept.desc) || '';
+      return `
+        <div>
+          <div class="rc-concept">${icon} ${label} · Misty Valley</div>
+          <h3>${n.name}</h3>
+          <p class="rc-blurb">${n.region} ${desc}</p>
+          ${n.status === 'completed' ? `<p class="pw-meta">Cleared ${starsHtml(n.bestStars)} · ${n.attempts} run${n.attempts === 1 ? '' : 's'}</p>` : ''}
+          ${n.coming ? `<p class="rc-locked">Still lost in fog — this sign opens when we write its craft.</p>` : ''}
+          ${!n.coming && n.status === 'locked' ? `<p class="rc-locked">Packed in mist — finish the earlier sign first.</p>` : ''}
+        </div>
+        <div class="region-actions">
+          ${canPlay
+            ? `<a class="btn btn-primary" href="${href}">${cta}</a>`
+            : `<button class="btn btn-secondary" disabled>${n.coming ? 'Coming' : 'Locked'}</button>`}
+        </div>
+      `;
+    }
+
+    load();
+  </script>
+</body>
+</html>

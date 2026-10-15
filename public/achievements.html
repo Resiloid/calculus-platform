@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Achievements — ColorMath</title>
+  <link rel="stylesheet" href="/css/shared.css">
+  <style>
+    .ach-summary {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      margin-bottom: 28px;
+    }
+    .ach-summary-num { font-size: 40px; font-weight: 900; color: var(--yellow); }
+    .ach-summary-sub { color: var(--muted); font-size: 14px; }
+    .ach-progress-bar {
+      flex: 1;
+      background: var(--surface2);
+      border-radius: 6px;
+      height: 10px;
+      overflow: hidden;
+    }
+    .ach-progress-fill {
+      background: linear-gradient(90deg, var(--yellow), #ff9900);
+      height: 100%;
+      border-radius: 6px;
+      transition: width 0.8s ease;
+    }
+  </style>
+</head>
+<body>
+  <div class="page" id="content"><div class="spinner"></div></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/avatar.js"></script>
+  <script src="/js/nav.js"></script>
+  <script>
+    if (!api.requireAuth()) throw 0;
+    renderNav('achievements');
+
+    async function load() {
+      const achievements = await api.profile.achievements();
+      if (!Array.isArray(achievements)) {
+        document.getElementById('content').innerHTML = `<p style="color:var(--red)">Failed to load achievements.</p>`;
+        return;
+      }
+
+      const unlocked = achievements.filter(a => a.unlocked).length;
+      const total    = achievements.length;
+      const pct      = Math.round((unlocked / total) * 100);
+
+      const cards = achievements.map(a => `
+        <div class="achievement-card ${a.unlocked ? 'unlocked' : 'locked'}">
+          <div class="ach-icon">${a.icon}</div>
+          <div class="ach-name">${a.name}</div>
+          <div class="ach-desc">${a.desc}</div>
+          ${a.unlocked
+            ? `<div class="ach-date">✓ Unlocked ${fmtDate(a.unlocked_at)}</div>`
+            : `<div class="ach-date" style="color:var(--border)">🔒 Locked</div>`}
+        </div>
+      `).join('');
+
+      document.getElementById('content').innerHTML = `
+        <div class="page-header">
+          <h1>Achievements</h1>
+          <p>Complete levels and hit milestones to unlock badges.</p>
+        </div>
+
+        <div class="ach-summary">
+          <div>
+            <div class="ach-summary-num">${unlocked} <span style="font-size:22px;color:var(--muted)">/ ${total}</span></div>
+            <div class="ach-summary-sub">Achievements unlocked &nbsp;·&nbsp; ${pct}%</div>
+          </div>
+          <div class="ach-progress-bar">
+            <div class="ach-progress-fill" style="width:${pct}%"></div>
+          </div>
+        </div>
+
+        <div class="achievement-grid">${cards}</div>
+      `;
+    }
+
+    load();
+  </script>
+</body>
+</html>

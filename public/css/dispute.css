@@ -1,0 +1,91 @@
+body.dispute-page { display: flex; flex-direction: column; min-height: 100vh; }
+#app { flex: 1; width: 100%; max-width: 1140px; margin: 0 auto; padding: 16px 20px 48px; }
+
+.ds-hero { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+.ds-hero h1 { font-size: 24px; font-weight: 900; }
+.ds-hero p { color: var(--muted); font-size: 14px; line-height: 1.45; }
+
+.mode-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.mode-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+  padding: 20px 16px; text-align: left; color: var(--text); cursor: pointer;
+}
+.mode-card:hover { border-color: var(--yellow); }
+.mode-card .mc-icon { font-size: 26px; margin-bottom: 6px; }
+.mode-card h3 { font-size: 17px; margin-bottom: 6px; }
+.mode-card p { color: var(--muted); font-size: 13px; line-height: 1.45; }
+
+.hud { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+.lesson-card, .complete-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 22px;
+}
+.complete-card { text-align: center; max-width: 520px; margin: 32px auto; }
+.complete-btns, .toolbar { display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+.toolbar { justify-content: flex-start; }
+
+.sym-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+.sym-card {
+  background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
+}
+.sym-card strong { display: block; font-size: 18px; margin-bottom: 4px; }
+.sym-card span { color: var(--muted); font-size: 13px; line-height: 1.4; }
+
+.chalk {
+  background: #243028; border: 3px solid #4a6a54; border-radius: 10px;
+  padding: 14px 16px; color: #e8f0d8; font-family: ui-monospace, Menlo, monospace;
+  font-size: 18px; font-weight: 800; text-align: center; margin: 12px 0;
+}
+
+.play-grid {
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr) 440px;
+  gap: 16px;
+  align-items: start;
+}
+.ledger {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px;
+}
+.ledger h3 { font-size: 14px; margin-bottom: 8px; }
+.crates { font-size: 13px; color: var(--muted); line-height: 1.55; margin-bottom: 12px; }
+.crates b { color: var(--text); }
+.claim {
+  width: 100%; text-align: left; background: var(--bg); color: var(--text);
+  border: 2px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px;
+  font-weight: 700; font-size: 13px; line-height: 1.4;
+}
+.claim.active { border-color: var(--claim, var(--accent)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--claim, var(--accent)) 35%, transparent); }
+.claim.ok { border-color: var(--green); }
+.claim.bad { border-color: var(--red); }
+.claim .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: middle; }
+
+.map-frame {
+  background: #1a1814; border: 3px solid #6a4a28; border-radius: 12px; overflow: hidden;
+  position: relative;
+}
+.lesson-lead { color: var(--muted); font-size: 14px; line-height: 1.45; margin-bottom: 12px; }
+.demo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
+.demo-stack { display: flex; flex-direction: column; gap: 14px; margin: 12px 0; }
+.demo-block {
+  background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+}
+.demo-copy { margin-bottom: 8px; }
+.demo-copy strong { display: block; font-size: 16px; margin-bottom: 4px; }
+.demo-copy span { color: var(--muted); font-size: 13px; line-height: 1.4; }
+.demo-plot {
+  display: block; width: 100%; height: auto; border-radius: 8px;
+  background: #d2c0a0;
+}
+
+#plot {
+  display: block; width: 100%; height: auto; touch-action: none; cursor: crosshair;
+  background: #cbb99a;
+}
+.play-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.fb { margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 14px; line-height: 1.45; }
+.fb.ok { background: rgba(63,185,80,0.12); color: var(--green); }
+.fb.bad { background: rgba(248,81,73,0.12); color: var(--red); }
+.hint { font-size: 12px; color: var(--muted); margin-top: 8px; }
+
+@media (max-width: 900px) {
+  .play-grid, .mode-grid, .sym-grid, .demo-grid { grid-template-columns: 1fr; }
+}

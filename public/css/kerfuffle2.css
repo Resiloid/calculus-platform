@@ -1,0 +1,79 @@
+.mode-grid.four { grid-template-columns: repeat(2, 1fr); }
+.rank-ladder {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 14px 0;
+}
+.rank-step {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 8px;
+  text-align: center;
+}
+.rank-step .n { font-size: 11px; color: var(--yellow); font-weight: 800; letter-spacing: 1px; }
+.rank-step .glyph { font-size: 26px; font-weight: 900; color: var(--purple); margin: 4px 0; }
+.rank-step p { font-size: 12px; color: var(--muted); line-height: 1.35; }
+
+.rank-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.rank-bar span {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.choice-col { display: flex; flex-direction: column; gap: 10px; }
+.choice-btn {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  padding: 12px;
+  color: var(--text);
+}
+.choice-btn:hover { border-color: var(--accent); }
+.choice-btn .hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
+.choice-btn .strip { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+.formula-static {
+  min-height: 84px;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  padding: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.tile.op-hit { cursor: pointer; border-color: var(--purple); }
+.tile.op-hit:hover { border-color: var(--accent); transform: translateY(-1px); }
+.tile.atom-dim { cursor: default; opacity: 0.85; }
+.tile-paren {
+  min-width: 44px;
+  min-height: 72px;
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--yellow);
+}
+
+.hearts { font-size: 22px; }
+
+@media (max-width: 720px) {
+  .mode-grid.four, .rank-ladder { grid-template-columns: 1fr 1fr; }
+}

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — ColorMath</title>
+  <link rel="stylesheet" href="/css/shared.css">
+  <style>
+    .welcome-banner {
+      background: linear-gradient(135deg, #1c2a3e 0%, #1a1d2e 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 28px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .welcome-text h2 { font-size: 24px; font-weight: 800; margin-bottom: 4px; }
+    .welcome-text p  { color: var(--muted); }
+
+    .quick-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+    .quick-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.15s;
+      text-decoration: none;
+      color: var(--text);
+      display: block;
+    }
+    .quick-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      text-decoration: none;
+      color: var(--text);
+    }
+    .quick-card .qc-icon { font-size: 32px; margin-bottom: 8px; }
+    .quick-card .qc-name { font-weight: 700; font-size: 15px; }
+    .quick-card .qc-desc { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+    @media (max-width: 680px) {
+      .quick-cards { grid-template-columns: repeat(2, 1fr); }
+      .two-col     { grid-template-columns: 1fr; }
+      .welcome-banner { flex-direction: column; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page" id="content">
+    <div class="spinner"></div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/avatar.js"></script>
+  <script src="/js/catalog.js"></script>
+  <script src="/js/nav.js"></script>
+  <script>
+    if (!api.requireAuth()) throw 0;
+    const user = api.getUser();
+    renderNav('dashboard');
+
+    async function load() {
+      const [profile, recentScores] = await Promise.all([
+        api.profile.get(),
+        api.scores.my(),
+      ]);
+
+      const s = profile.stats || {};
+      const achUnlocked = (profile.achievements || []).filter(a => a.unlocked).length;
+      const achTotal    = (profile.achievements || []).length;
+      const loadout     = Avatar.fromUser(profile.user || user);
+
+      document.getElementById('content').innerHTML = `
+        <div class="welcome-banner">
+          <a href="/profile.html" class="px-avatar-frame" title="Customize avatar">
+            ${Avatar.canvasHtml(loadout, { className: 'lg', scale: 4 })}
+          </a>
+          <div class="welcome-text">
+            <h2>Welcome back, ${user.username}! 👋</h2>
+            <p>Keep learning — ${achUnlocked} of ${achTotal} achievements unlocked.
+               <a href="/profile.html">Customize your avatar</a></p>
+          </div>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-card">
+            <div class="stat-value">${s.total_games || 0}</div>
+            <div class="stat-label">Games Played</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value yellow">${s.total_stars || 0}</div>
+            <div class="stat-label">⭐ Stars Earned</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value green">${s.best_streak || 0}</div>
+            <div class="stat-label">🔥 Best Streak</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value purple">${achUnlocked} / ${achTotal}</div>
+            <div class="stat-label">Achievements</div>
+          </div>
+        </div>
+
+        <div class="pathway-grid">
+          <a class="pathway-card journey" href="/journey.html">
+            <div class="pw-kicker">Study pathway</div>
+            <h2>🗺️ Journey</h2>
+            <p>Begin in Calc'Ulus. The Market has Logic on the west stalls and The Bins to the east. A mist trail north of the square leads to Misty Valley. The Chromatica Gate still leads to color-vector country.</p>
+            <span class="pw-cta">Open the map →</span>
+          </a>
+          <a class="pathway-card practice" href="/practice.html">
+            <div class="pw-kicker">Study pathway</div>
+            <h2>📚 Practice</h2>
+            <p>Jump into any game from a list. Drill a concept, chase a better score. Practice and Journey both feed the same leaderboard.</p>
+            <span class="pw-cta">Play freely →</span>
+          </a>
+        </div>
+
+        <div class="quick-cards">
+          <a class="quick-card" href="/achievements.html">
+            <div class="qc-icon">🏆</div>
+            <div class="qc-name">Achievements</div>
+            <div class="qc-desc">${achUnlocked} of ${achTotal} unlocked</div>
+          </a>
+          <a class="quick-card" href="/leaderboard.html">
+            <div class="qc-icon">📊</div>
+            <div class="qc-name">Leaderboard</div>
+            <div class="qc-desc">Shared across both pathways</div>
+          </a>
+          <a class="quick-card" href="/profile.html">
+            <div class="qc-icon">🧙</div>
+            <div class="qc-name">Avatar</div>
+            <div class="qc-desc">Customize your traveler</div>
+          </a>
+        </div>
+
+        <div class="two-col">
+          <div>
+            <div class="section-title">Recent Games</div>
+            ${buildRecentTable(recentScores || [])}
+          </div>
+          <div>
+            <div class="section-title">Recent Achievements</div>
+            ${buildRecentAchievements(profile.achievements || [])}
+          </div>
+        </div>
+      `;
+      Avatar.hydrate(document.getElementById('content'));
+    }
+
+    function buildRecentTable(scores) {
+      if (!scores.length) return `<div class="empty-state"><div class="empty-icon">🎮</div><h3>No games yet</h3><p>Pick a level and start playing!</p></div>`;
+      const rows = scores.slice(0, 6).map(s => `
+        <tr>
+          <td><span class="level-chip">${(Catalog.conceptById(s.level_id) || {}).label || s.level_id}</span></td>
+          <td>${s.play_mode === 'journey' ? '🗺️ Journey' : '📚 Practice'}</td>
+          <td>${s.difficulty === 'hard' ? '🔢 Hard' : '🎨 Easy'}</td>
+          <td>${starsHtml(s.stars)}</td>
+          <td style="color:var(--muted);font-size:13px">${fmtDate(s.completed_at)}</td>
+        </tr>
+      `).join('');
+      return `<div class="table-wrap"><table><thead><tr><th>Level</th><th>Pathway</th><th>Mode</th><th>Stars</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    }
+
+    function buildRecentAchievements(achievements) {
+      const unlocked = achievements.filter(a => a.unlocked).sort((a,b) => b.unlocked_at?.localeCompare(a.unlocked_at||'')||0).slice(0, 4);
+      if (!unlocked.length) return `<div class="empty-state"><div class="empty-icon">🔒</div><h3>None yet</h3><p>Complete levels to unlock achievements.</p></div>`;
+      return unlocked.map(a => `
+        <div class="card" style="display:flex;align-items:center;gap:14px;margin-bottom:10px;padding:14px">
+          <span style="font-size:28px">${a.icon}</span>
+          <div>
+            <div style="font-weight:700;font-size:14px">${a.name}</div>
+            <div style="font-size:12px;color:var(--muted)">${fmtDate(a.unlocked_at)}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    load();
+  </script>
+</body>
+</html>

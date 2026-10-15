@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mapwright’s Tower — Calc'Ulus</title>
+  <link rel="stylesheet" href="/css/shared.css">
+  <link rel="stylesheet" href="/css/journey.css">
+</head>
+<body>
+  <div class="page wide" id="content"><div class="spinner"></div></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/avatar.js"></script>
+  <script src="/js/catalog.js"></script>
+  <script src="/js/map-pawn.js"></script>
+  <script src="/js/nav.js"></script>
+  <script>
+    if (!api.requireAuth()) throw 0;
+    renderNav('journey');
+
+    const user = api.getUser();
+    let area = null;
+    let selectedId = null;
+    let pawnId = null;
+
+    const CTAS = {
+      'fn-notation': ['Name the arrow', 'Name again'],
+      'fn-eval': ['Plug in', 'Plug again'],
+      'fn-domain': ['Seat the domain', 'Gate again'],
+      'fn-codomain': ['Seat B', 'Declare again'],
+      'fn-range': ['Seat the image', 'Land again'],
+      'fn-linear': ['Walk the line', 'Slope again'],
+      'fn-quad': ['Read the bowl', 'Bend again'],
+      'fn-graph': ['Read the drawing', 'Plot again'],
+      'fn-transform': ['Seat the shift', 'Slide again'],
+      'fn-intersect': ['Find the meeting', 'Cross again'],
+      'fn-inverse': ['Undo the arrow', 'Return again'],
+    };
+
+    function nodeById(id) {
+      return area.nodes.find(n => n.id === id);
+    }
+
+    async function load() {
+      const state = await api.journey.get();
+      if (!state || state.error || !state.areas.tower) {
+        document.getElementById('content').innerHTML = `<p style="color:var(--red)">Could not load the Mapwright’s Tower.</p>`;
+        return;
+      }
+      const village = state.village.buildings.find(b => b.id === 'tower');
+      if (village && village.status === 'locked') {
+        document.getElementById('content').innerHTML =
+          '<div class="page-header"><h1>↦ Mapwright’s Tower</h1>' +
+          '<p>The tower of arrows is sealed. Claim the mistwalker’s hoard at the Summit of Knowledge, then return.</p></div>' +
+          '<p><a href="/journey.html">← Calc\'Ulus square</a> · <a href="/valley.html">Misty Valley</a></p>';
+        return;
+      }
+      area = state.areas.tower;
+      pawnId = area.currentNodeId || area.nodes[0].id;
+      selectedId = pawnId;
+      render();
+    }
+
+    function render() {
+      const track = area.nodes.filter(n => !n.side);
+      const pawnNode = nodeById(pawnId) || track[0];
+      const pts = track.map(n => n.x + ',' + n.y).join(' ');
+
+      const nodesHtml = area.nodes.map(n => `
+        <button class="map-node tower status-${n.status} ${n.coming ? 'coming' : ''} ${n.id === selectedId ? 'selected' : ''}"
+                style="left:${n.x}%;top:${n.y}%"
+                data-node="${n.id}"
+                title="${n.name}">
+          <div class="mn-pin">${n.status === 'locked' && !n.coming ? '🔒' : ((n.concept && n.concept.icon) || '↦')}</div>
+          <span class="mn-name">${n.name}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('content').innerHTML = `
+        <div class="page-header">
+          <h1>↦ ${area.name}</h1>
+          <p>${area.blurb}</p>
+        </div>
+
+        <div class="journey-legend">
+          <span><a href="/journey.html">← Calc'Ulus square</a></span>
+          <span><a href="/valley.html">Misty Valley</a></span>
+          <span><i class="legend-dot" style="background:#3d7ea6"></i> Open floor</span>
+          <span><i class="legend-dot" style="background:#2a4868"></i> Cleared</span>
+          <span>${area.completedCount} / ${area.totalCount} floors</span>
+        </div>
+
+        <div class="overworld tower-ground" id="overworld">
+          <svg class="trail" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <polyline class="trail-line tower" points="${pts}"></polyline>
+          </svg>
+          <div class="map-label tower" style="left:50%;top:94%">Notation</div>
+          <div class="map-label tower" style="left:22%;top:70%">Sets of arrows</div>
+          <div class="map-label tower" style="left:78%;top:42%">Shapes</div>
+          <div class="map-label tower" style="left:50%;top:4%">Return</div>
+          ${nodesHtml}
+          <div class="map-pawn" id="mapPawn" style="left:${pawnNode.x}%;top:${pawnNode.y}%">
+            <div class="map-pawn-inner">${Avatar.canvasHtml(Avatar.fromUser(user), { className: 'sm', scale: 2 })}</div>
+          </div>
+        </div>
+
+        <div class="region-card" id="regionCard">${floorHtml(nodeById(selectedId) || pawnNode)}</div>
+      `;
+
+      Avatar.hydrate(document.getElementById('content'));
+      document.getElementById('overworld').addEventListener('click', e => {
+        const btn = e.target.closest('[data-node]');
+        if (!btn) return;
+        selectNode(btn.dataset.node);
+      });
+    }
+
+    function selectNode(id) {
+      const from = nodeById(pawnId);
+      const to = nodeById(id);
+      if (!to) return;
+      selectedId = id;
+      document.querySelectorAll('.map-node').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.node === id);
+      });
+      document.getElementById('regionCard').innerHTML = floorHtml(to);
+      MapPawn.walk(document.getElementById('mapPawn'), from, to);
+      pawnId = id;
+    }
+
+    function floorHtml(n) {
+      const canPlay = !n.coming && (n.status === 'unlocked' || n.status === 'completed');
+      const href = Catalog.playUrl(n.conceptId, 'journey', n.id);
+      const pair = CTAS[n.conceptId] || ['Enter', 'Climb again'];
+      const cta = n.status === 'completed' ? pair[1] : pair[0];
+      const icon = (n.concept && n.concept.icon) || '↦';
+      const label = (n.concept && n.concept.label) || n.name;
+      const desc = (n.concept && n.concept.desc) || '';
+      return `
+        <div>
+          <div class="rc-concept">${icon} ${label} · Mapwright’s Tower</div>
+          <h3>${n.name}</h3>
+          <p class="rc-blurb">${n.region} ${desc}</p>
+          ${n.status === 'completed' ? `<p class="pw-meta">Cleared ${starsHtml(n.bestStars)} · ${n.attempts} run${n.attempts === 1 ? '' : 's'}</p>` : ''}
+          ${!n.coming && n.status === 'locked' ? `<p class="rc-locked">Sealed — finish the floor below first.</p>` : ''}
+        </div>
+        <div class="region-actions">
+          ${canPlay
+            ? `<a class="btn btn-primary" href="${href}">${cta}</a>`
+            : `<button class="btn btn-secondary" disabled>Locked</button>`}
+        </div>
+      `;
+    }
+
+    load();
+  </script>
+</body>
+</html>

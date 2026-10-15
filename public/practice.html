@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Practice</title>
+  <link rel="stylesheet" href="/css/shared.css">
+  <style>
+    .game-banner {
+      background: linear-gradient(135deg, #1c2a3e, #1e1a2e);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      margin: 28px 0 16px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    .game-banner .gb-icon { font-size: 40px; }
+    .game-banner h2 { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+    .game-banner p  { color: var(--muted); font-size: 14px; }
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 14px;
+    }
+    .level-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      display: block;
+      text-decoration: none;
+      color: var(--text);
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    .level-card:hover { border-color: var(--accent); transform: translateY(-2px); text-decoration: none; color: var(--text); }
+    .lc-header { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+    .lc-name { font-weight:800; }
+    .lc-desc { font-size:13px; color:var(--muted); line-height:1.45; margin-bottom:10px; }
+    .lc-best { font-size:12px; color:var(--muted); }
+    .lc-best.done { color: var(--green); }
+  </style>
+</head>
+<body>
+  <div class="page" id="content"><div class="spinner"></div></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/avatar.js"></script>
+  <script src="/js/catalog.js"></script>
+  <script src="/js/nav.js"></script>
+  <script>
+    if (!api.requireAuth()) throw 0;
+    renderNav('practice');
+
+    async function load() {
+      const scores = await api.scores.my();
+      const bestPerLevel = {};
+      if (Array.isArray(scores)) {
+        scores.forEach(s => {
+          if (!bestPerLevel[s.level_id] || s.stars > bestPerLevel[s.level_id].stars) bestPerLevel[s.level_id] = s;
+        });
+      }
+
+      const blocks = Catalog.GAMES.filter(g => !g.coming).map(game => {
+        const cards = Catalog.playableConcepts(game.id).map(lv => {
+          const best = bestPerLevel[lv.id];
+          const concept = Catalog.conceptById(lv.id);
+          const mode = best && ((concept && concept.scoreModes) || []).find(m => m.id === best.difficulty);
+          const bestLabel = best
+            ? 'Best: ' + starsHtml(best.stars) + ' · ' + (mode ? mode.label : (best.difficulty === 'hard' ? 'Hard' : best.difficulty))
+            : 'Not played yet';
+          return '<a class="level-card" href="' + Catalog.playUrl(lv.id, 'practice') + '">' +
+            '<div class="lc-header"><span>' + lv.icon + '</span><span class="lc-name">' + lv.label + '</span></div>' +
+            '<div class="lc-desc">' + lv.desc + '</div>' +
+            '<div class="lc-best' + (best ? ' done' : '') + '">' + bestLabel + '</div></a>';
+        }).join('');
+        return '<div class="game-banner"><div class="gb-icon">' + game.icon + '</div><div>' +
+          '<h2>' + game.name + '</h2><p>' + game.blurb + '</p></div></div>' +
+          (cards ? '<div class="levels-grid">' + cards + '</div>' : '');
+      }).join('');
+
+      document.getElementById('content').innerHTML =
+        '<div class="page-header"><h1>Practice</h1>' +
+        '<p>Play any concept freely. Journey and Practice share the same leaderboard.</p></div>' +
+        blocks;
+    }
+
+    load();
+  </script>
+</body>
+</html>

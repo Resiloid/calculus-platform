@@ -1,0 +1,191 @@
+/* Market Logic — stall puzzles */
+body.logic-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+#app {
+  flex: 1;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 16px 20px 48px;
+  width: 100%;
+}
+
+.stall-banner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+}
+.stall-copy h2 { font-size: 18px; font-weight: 800; }
+.stall-copy p { color: var(--muted); font-size: 13px; }
+
+.game-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.back-btn, .btn-secondary, .btn-primary {
+  padding: 8px 16px;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text);
+}
+.btn-primary { background: var(--accent); color: #0d1117; border: none; }
+.btn-primary:disabled, .btn-secondary:disabled { opacity: 0.4; cursor: not-allowed; }
+.game-title { font-weight: 800; }
+.game-score { color: var(--muted); font-weight: 700; }
+.sc-streak { color: var(--yellow); margin-left: 8px; }
+
+.diff-mini { display: flex; gap: 4px; }
+.diff-mini button {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 13px;
+}
+.diff-mini button.active { background: var(--accent); color: #0d1117; border-color: var(--accent); }
+
+.progress-wrap {
+  position: relative;
+  height: 8px;
+  background: var(--surface2);
+  border-radius: 8px;
+  margin-bottom: 18px;
+}
+.progress-fill { height: 100%; background: var(--accent); border-radius: 8px; width: 0; }
+.progress-label {
+  position: absolute;
+  right: 0; top: 10px;
+  font-size: 11px; color: var(--muted); font-weight: 700;
+}
+
+.puzzle-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 22px;
+}
+.puzzle-card.state-correct { border-color: var(--green); }
+.puzzle-card.state-incorrect { border-color: var(--red); }
+
+.prompt { font-size: 16px; line-height: 1.55; margin-bottom: 16px; }
+.prompt .given { color: var(--muted); font-size: 14px; margin-bottom: 8px; }
+.formula {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  padding: 10px 0;
+  color: var(--yellow);
+}
+
+.choice-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.choice-btn {
+  background: var(--bg);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 12px;
+  color: var(--text);
+  font-weight: 700;
+  font-size: 15px;
+  text-align: center;
+}
+.choice-btn:hover { border-color: var(--accent); }
+.choice-btn.selected { border-color: var(--accent); background: rgba(88,166,255,0.1); }
+.choice-btn .fm { font-family: ui-monospace, Menlo, monospace; font-size: 18px; color: var(--yellow); }
+
+.tf-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 8px 0;
+}
+.tf-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.tf-cell .lab { font-size: 12px; color: var(--muted); font-weight: 700; }
+.tf-toggle {
+  width: 52px; height: 40px;
+  border-radius: 8px;
+  border: 2px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-weight: 800;
+}
+.tf-toggle.on-t { border-color: var(--green); color: var(--green); }
+.tf-toggle.on-f { border-color: var(--red); color: var(--red); }
+
+table.tt {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+  font-family: ui-monospace, Menlo, monospace;
+}
+table.tt th, table.tt td {
+  border: 1px solid var(--border);
+  padding: 8px;
+  text-align: center;
+}
+table.tt th { background: var(--surface2); font-size: 13px; }
+
+.feedback {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.feedback.ok { background: rgba(63,185,80,0.12); color: var(--green); }
+.feedback.bad { background: rgba(248,81,73,0.12); color: var(--red); }
+
+.game-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.complete-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 32px 24px;
+  text-align: center;
+  max-width: 420px;
+  margin: 40px auto;
+}
+.complete-card h2 { font-size: 24px; margin-bottom: 6px; }
+.complete-btns { display: flex; gap: 10px; justify-content: center; margin-top: 18px; }
+.new-achievement {
+  display: flex; gap: 10px; align-items: center;
+  text-align: left; margin-top: 10px;
+  border: 1px solid var(--yellow);
+  border-radius: 10px; padding: 8px 12px;
+}
+
+@media (max-width: 560px) {
+  .choice-grid { grid-template-columns: 1fr; }
+}

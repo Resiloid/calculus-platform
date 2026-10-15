@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Adventuring Hall — Calc'Ulus</title>
+  <link rel="stylesheet" href="/css/shared.css">
+  <link rel="stylesheet" href="/css/journey.css">
+</head>
+<body>
+  <div class="page wide" id="content"><div class="spinner"></div></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/avatar.js"></script>
+  <script src="/js/catalog.js"></script>
+  <script src="/js/map-pawn.js"></script>
+  <script src="/js/nav.js"></script>
+  <script>
+    if (!api.requireAuth()) throw 0;
+    renderNav('journey');
+
+    const user = api.getUser();
+    let area = null;
+    let selectedId = null;
+    let pawnId = null;
+
+    function nodeById(id) {
+      return area.nodes.find(n => n.id === id);
+    }
+
+    async function load() {
+      const state = await api.journey.get();
+      if (!state || state.error || !state.areas.guild) {
+        document.getElementById('content').innerHTML = `<p style="color:var(--red)">Could not load the hall.</p>`;
+        return;
+      }
+      area = state.areas.guild;
+      pawnId = area.currentNodeId || area.nodes[0].id;
+      selectedId = pawnId;
+      render();
+    }
+
+    function render() {
+      const main = area.nodes.filter(n => !n.side && !n.coming);
+      const coming = area.nodes.filter(n => n.coming);
+      const pts = main.map(n => n.x + ',' + n.y).join(' ');
+      const comingPts = (main.length ? [main[main.length - 1]] : []).concat(coming).map(n => n.x + ',' + n.y).join(' ');
+      const pawnNode = nodeById(pawnId) || main[0];
+
+      const nodesHtml = area.nodes.map(n => `
+        <button class="map-node status-${n.status} ${n.coming ? 'coming' : ''} ${n.id === selectedId ? 'selected' : ''}"
+                style="left:${n.x}%;top:${n.y}%"
+                data-node="${n.id}"
+                title="${n.name}${n.coming ? ' (still in dusk)' : ''}">
+          <div class="mn-pin">${n.status === 'locked' && !n.coming ? '🔒' : n.concept.icon}</div>
+          <span class="mn-name">${n.name}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('content').innerHTML = `
+        <div class="page-header">
+          <h1>🗺️ ${area.name}</h1>
+          <p>${area.blurb}</p>
+        </div>
+
+        <div class="journey-legend">
+          <span><a href="/journey.html">← Calc'Ulus square</a></span>
+          <span><i class="legend-dot" style="background:#3d7ea6"></i> Open board</span>
+          <span><i class="legend-dot" style="background:#2f6b3a"></i> Cleared</span>
+          <span><i class="legend-dot" style="background:#2b323c"></i> Still shuttered</span>
+          <span><i class="legend-dot" style="background:#2a3830;border:1px dashed #4a6a54;box-sizing:border-box"></i> Listed, not yet written</span>
+          <span>${area.completedCount} / ${area.totalCount} boards</span>
+        </div>
+
+        <div class="overworld guild-ground" id="overworld">
+          <svg class="trail" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <polyline class="trail-line" points="${pts}"></polyline>
+            ${coming.length ? '<polyline class="trail-line coming" points="' + comingPts + '"></polyline>' : ''}
+          </svg>
+          <div class="map-label" style="left:22%;top:46%">Hall of shares</div>
+          <div class="map-label" style="left:58%;top:30%">Contract board</div>
+          ${nodesHtml}
+          <div class="map-pawn" id="mapPawn" style="left:${pawnNode.x}%;top:${pawnNode.y}%">
+            <div class="map-pawn-inner">${Avatar.canvasHtml(Avatar.fromUser(user), { className: 'sm', scale: 2 })}</div>
+          </div>
+        </div>
+
+        <div class="region-card" id="regionCard">${hallHtml(nodeById(selectedId) || pawnNode)}</div>
+      `;
+
+      Avatar.hydrate(document.getElementById('content'));
+      document.getElementById('overworld').addEventListener('click', e => {
+        const btn = e.target.closest('[data-node]');
+        if (!btn) return;
+        selectHall(btn.dataset.node);
+      });
+    }
+
+    function selectHall(id) {
+      const from = nodeById(pawnId);
+      const to = nodeById(id);
+      if (!to) return;
+      selectedId = id;
+      document.querySelectorAll('.map-node').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.node === id);
+      });
+      document.getElementById('regionCard').innerHTML = hallHtml(to);
+      MapPawn.walk(document.getElementById('mapPawn'), from, to);
+      pawnId = id;
+    }
+
+    function hallHtml(n) {
+      const canPlay = !n.coming && (n.status === 'unlocked' || n.status === 'completed');
+      const href = Catalog.playUrl(n.conceptId, 'journey', n.id);
+      const cta = n.id === 'gld-spoils'
+        ? (n.status === 'completed' ? 'Split again' : 'Open the chest')
+        : (n.status === 'completed' ? 'Share again' : 'Sit the table');
+      return `
+        <div>
+          <div class="rc-concept">${n.concept.icon} ${n.concept.label} · Adventuring Hall</div>
+          <h3>${n.name}</h3>
+          <p class="rc-blurb">${n.region} ${n.concept.desc}</p>
+          ${n.status === 'completed' ? `<p class="pw-meta">Cleared ${starsHtml(n.bestStars)} · ${n.attempts} run${n.attempts === 1 ? '' : 's'}</p>` : ''}
+          ${n.coming ? `<p class="rc-locked">Still in dusk — this board is listed on the syllabus, not yet written.</p>` : ''}
+        </div>
+        <div class="region-actions">
+          ${canPlay
+            ? `<a class="btn btn-primary" href="${href}">${cta}</a>`
+            : `<button class="btn btn-secondary" disabled>${n.coming ? 'Coming' : 'Locked'}</button>`}
+        </div>
+      `;
+    }
+
+    load();
+  </script>
+</body>
+</html>

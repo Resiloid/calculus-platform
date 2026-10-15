@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Market — Calc'Ulus</title>
+  <link rel="stylesheet" href="/css/shared.css">
+  <link rel="stylesheet" href="/css/journey.css">
+</head>
+<body>
+  <div class="page wide" id="content"><div class="spinner"></div></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/avatar.js"></script>
+  <script src="/js/catalog.js"></script>
+  <script src="/js/map-pawn.js"></script>
+  <script src="/js/nav.js"></script>
+  <script>
+    if (!api.requireAuth()) throw 0;
+    renderNav('journey');
+
+    const user = api.getUser();
+    let area = null;
+    let selectedId = null;
+    let pawnId = null;
+
+    function nodeById(id) {
+      return area.nodes.find(n => n.id === id);
+    }
+
+    async function load() {
+      const state = await api.journey.get();
+      if (!state || state.error || !state.areas.market) {
+        document.getElementById('content').innerHTML = `<p style="color:var(--red)">Could not load the market.</p>`;
+        return;
+      }
+      area = state.areas.market;
+      pawnId = area.currentNodeId || 'mkt-statements';
+      selectedId = pawnId;
+      render();
+    }
+
+    function render() {
+      const logicMain = area.nodes.filter(n => n.section === 'logic' && !n.side);
+      const setsMain = area.nodes.filter(n => n.section === 'sets');
+      const portMain = area.nodes.filter(n => n.section === 'port');
+      const logicPts = logicMain.map(n => n.x + ',' + n.y).join(' ');
+      const setsPts = setsMain.map(n => n.x + ',' + n.y).join(' ');
+      const portEdges = portMain.map(n => {
+        return (n.requires || []).map(rid => {
+          const parent = area.nodes.find(x => x.id === rid);
+          if (!parent) return '';
+          return `<line class="trail-line port" x1="${parent.x}" y1="${parent.y}" x2="${n.x}" y2="${n.y}" />`;
+        }).join('');
+      }).join('');
+      const spurs = area.nodes.filter(n => n.side).map(n => {
+        const parent = area.nodes.find(x => x.id === n.sideOf);
+        if (!parent) return '';
+        return `<line class="trail-line side" x1="${parent.x}" y1="${parent.y}" x2="${n.x}" y2="${n.y}" />`;
+      }).join('');
+      const pawnNode = nodeById(pawnId) || logicMain[0] || area.nodes[0];
+
+      const nodesHtml = area.nodes.map(n => `
+        <button class="map-node status-${n.status} ${n.side ? 'side' : ''} ${n.coming ? 'coming' : ''} ${n.section === 'sets' ? 'bins' : ''} ${n.section === 'port' ? 'port' : ''} ${n.id === selectedId ? 'selected' : ''}"
+                style="left:${n.x}%;top:${n.y}%"
+                data-node="${n.id}"
+                title="${n.name}${n.side ? ' (side path)' : ''}${n.coming ? ' (still packed)' : ''}">
+          <div class="mn-pin">${n.status === 'locked' && !n.coming ? '🔒' : n.concept.icon}</div>
+          <span class="mn-name">${n.name}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('content').innerHTML = `
+        <div class="page-header">
+          <h1>🏪 ${area.name}</h1>
+          <p>${area.blurb}</p>
+        </div>
+
+        <div class="journey-legend">
+          <span><a href="/journey.html">← Calc'Ulus square</a></span>
+          <span><a href="/valley.html">🌫️ Misty Valley</a></span>
+          <span><i class="legend-dot" style="background:#3d7ea6"></i> Open stall</span>
+          <span><i class="legend-dot" style="background:#2f6b3a"></i> Cleared</span>
+          <span><i class="legend-dot" style="background:#2b323c"></i> Still packed away</span>
+          <span><i class="legend-dot" style="background:#5a4580;border:1px dashed #c4b0e8;box-sizing:border-box"></i> Side path</span>
+          <span><i class="legend-dot" style="background:#3d5a4a;border:1px dashed #8bd17c;box-sizing:border-box"></i> Still packed (Bins)</span>
+          <span><i class="legend-dot" style="background:#2a6a7a"></i> The Port</span>
+          <span>${area.completedCount} / ${area.totalCount} open stalls</span>
+        </div>
+
+        <div class="overworld market-ground" id="overworld">
+          <svg class="trail" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <polyline class="trail-line" points="${logicPts}"></polyline>
+            <polyline class="trail-line bins" points="${setsPts}"></polyline>
+            ${portEdges}
+            ${spurs}
+          </svg>
+          <div class="map-label" style="left:16%;top:32%">Logic</div>
+          <div class="map-label bins" style="left:84%;top:34%">The Bins</div>
+          <div class="map-label port" style="left:16%;top:86%">The Port</div>
+          <div class="map-label port" style="left:50%;top:46%">Wizard’s hut</div>
+          <div class="map-label port" style="left:30%;top:62%">Packing table</div>
+          <a class="map-exit valley-exit" href="/valley.html" style="left:50%;top:6%">🌫️ Misty Valley</a>
+          ${nodesHtml}
+          <div class="map-pawn" id="mapPawn" style="left:${pawnNode.x}%;top:${pawnNode.y}%">
+            <div class="map-pawn-inner">${Avatar.canvasHtml(Avatar.fromUser(user), { className: 'sm', scale: 2 })}</div>
+          </div>
+        </div>
+
+        <div class="region-card" id="regionCard">${stallHtml(nodeById(selectedId) || pawnNode)}</div>
+      `;
+
+      Avatar.hydrate(document.getElementById('content'));
+      document.getElementById('overworld').addEventListener('click', e => {
+        const btn = e.target.closest('[data-node]');
+        if (!btn) return;
+        selectStall(btn.dataset.node);
+      });
+    }
+
+    function selectStall(id) {
+      const from = nodeById(pawnId);
+      const to = nodeById(id);
+      if (!to) return;
+      selectedId = id;
+      document.querySelectorAll('.map-node').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.node === id);
+      });
+      document.getElementById('regionCard').innerHTML = stallHtml(to);
+      MapPawn.walk(document.getElementById('mapPawn'), from, to);
+      pawnId = id;
+    }
+
+    function stallHtml(n) {
+      const canPlay = !n.coming && (n.status === 'unlocked' || n.status === 'completed');
+      const href = Catalog.playUrl(n.conceptId, 'journey', n.id);
+      const reqNames = (n.requires || []).map(id => {
+        const node = area.nodes.find(x => x.id === id);
+        return node ? node.name : id;
+      }).join(', ');
+      const sectionTag = n.section === 'sets' ? ' · The Bins'
+        : (n.section === 'port' ? ' · The Port' : (n.side ? ' · side path' : ''));
+
+      function playCta(node) {
+        const done = node.status === 'completed';
+        if (node.id === 'mkt-crates') return done ? 'Open the crates again' : 'Approach the hut';
+        if (node.id === 'mkt-pack') return done ? 'Pack another order' : 'Open the table';
+        if (node.id === 'mkt-alchemy') return done ? 'Pour again' : 'Enter the wing';
+        if (node.id === 'mkt-mutate') return done ? 'Mutate again' : 'Enter the lab';
+        if (node.id === 'mkt-portals') return done ? 'Dispatch again' : 'Calm the portals';
+        if (node.section === 'port') return done ? 'Load the barge again' : 'Load the barge';
+        return done ? 'Trade again' : 'Step up to the stall';
+      }
+
+      return `
+        <div>
+          <div class="rc-concept">${n.concept.icon} ${n.concept.label}${sectionTag}</div>
+          <h3>${n.name}</h3>
+          <p class="rc-blurb">${n.region} ${n.concept.desc}</p>
+          ${n.status === 'completed' ? `<p class="pw-meta">Cleared ${starsHtml(n.bestStars)} · ${n.attempts} run${n.attempts === 1 ? '' : 's'}</p>` : ''}
+          ${n.coming ? `<p class="rc-locked">Still packed away — this bin opens when we write its game.</p>` : ''}
+          ${!n.coming && n.status === 'locked' ? `<p class="rc-locked">Packed away — finish ${reqNames} first.</p>` : ''}
+        </div>
+        <div class="region-actions">
+          ${canPlay
+            ? `<a class="btn btn-primary" href="${href}">${playCta(n)}</a>`
+            : `<button class="btn btn-secondary" disabled>Locked</button>`}
+        </div>
+      `;
+    }
+
+    load();
+  </script>
+</body>
+</html>

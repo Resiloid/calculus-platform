@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Leaderboard — ColorMath</title>
+  <link rel="stylesheet" href="/css/shared.css">
+</head>
+<body>
+  <div class="page" id="content"><div class="spinner"></div></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/avatar.js"></script>
+  <script src="/js/catalog.js"></script>
+  <script src="/js/nav.js"></script>
+  <script>
+    if (!api.requireAuth()) throw 0;
+    renderNav('leaderboard');
+
+    let activeGame  = Catalog.GAMES[0].id;
+    let activeLevel = Catalog.playableConcepts(activeGame)[0].id;
+    let activeDiff  = '';
+    const me = api.getUser()?.username || '';
+
+    function renderShell() {
+      const gameTabs = Catalog.GAMES.map(g =>
+        '<button class="tab-btn ' + (g.id === activeGame ? 'active' : '') + '" data-game="' + g.id + '">' + g.icon + ' ' + g.name + '</button>'
+      ).join('');
+      const levelTabs = Catalog.playableConcepts(activeGame).map(l =>
+        '<button class="tab-btn ' + (l.id === activeLevel ? 'active' : '') + '" data-level="' + l.id + '">' + l.icon + ' ' + l.label + '</button>'
+      ).join('');
+      const concept = Catalog.conceptById(activeLevel);
+      const modes = (concept && concept.scoreModes) || [
+        { id: 'easy', label: 'Easy' },
+        { id: 'hard', label: 'Hard' },
+      ];
+      const diffTabs = [{ id: '', label: 'All' }].concat(modes).map(d =>
+        '<button class="tab-btn ' + (activeDiff === d.id ? 'active' : '') + '" data-diff="' + d.id + '">' + d.label + '</button>'
+      ).join('');
+
+      document.getElementById('content').innerHTML = `
+        <div class="page-header">
+          <h1>Leaderboard</h1>
+          <p>Best score per player per concept (Journey and Practice both count).</p>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px">
+          <div class="tab-bar" id="gameTabs">${gameTabs}</div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:20px">
+          <div class="tab-bar" id="levelTabs">${levelTabs}</div>
+          <div class="tab-bar" id="diffTabs">${diffTabs}</div>
+        </div>
+        <div id="tableArea"><div class="spinner"></div></div>
+      `;
+
+      document.getElementById('gameTabs').addEventListener('click', e => {
+        const btn = e.target.closest('[data-game]');
+        if (!btn) return;
+        activeGame = btn.dataset.game;
+        activeLevel = Catalog.playableConcepts(activeGame)[0].id;
+        activeDiff = '';
+        renderShell(); loadTable();
+      });
+      document.getElementById('levelTabs').addEventListener('click', e => {
+        const btn = e.target.closest('[data-level]');
+        if (btn) { activeLevel = btn.dataset.level; activeDiff = ''; renderShell(); loadTable(); }
+      });
+      document.getElementById('diffTabs').addEventListener('click', e => {
+        const btn = e.target.closest('[data-diff]');
+        if (btn !== null) { activeDiff = btn.dataset.diff; renderShell(); loadTable(); }
+      });
+    }
+
+    async function loadTable() {
+      const rows = await api.scores.leaderboard(activeLevel, activeDiff);
+      const el   = document.getElementById('tableArea');
+      if (!el) return;
+
+      if (!Array.isArray(rows) || rows.length === 0) {
+        el.innerHTML = `<div class="empty-state"><div class="empty-icon">📊</div>
+          <h3>No scores yet</h3><p>Be the first to play this level!</p></div>`;
+        return;
+      }
+
+      const tableRows = rows.map((r, i) => {
+        const rank = i + 1;
+        const rankBadge = rank <= 3
+          ? `<span class="rank-badge rank-${rank}">${rank}</span>`
+          : `<span style="color:var(--muted);font-weight:700;padding:0 6px">${rank}</span>`;
+        const isMeClass = r.username === me ? 'me' : '';
+        return `
+          <tr class="${isMeClass}">
+            <td>${rankBadge}</td>
+            <td>
+              <div style="display:flex;align-items:center;gap:10px">
+                ${Avatar.canvasHtml(r.avatar, { className: 'sm', scale: 2 })}
+                <span style="font-weight:${r.username === me ? '800' : '600'}">${r.username}${r.username === me ? ' <span style="color:var(--accent);font-size:11px">(you)</span>' : ''}</span>
+              </div>
+            </td>
+            <td><strong>${r.best_pct}%</strong></td>
+            <td>${starsHtml(r.best_stars)}</td>
+            <td style="color:var(--muted)">${r.attempts}</td>
+            <td style="color:var(--muted);font-size:13px">${fmtDate(r.last_played)}</td>
+          </tr>`;
+      }).join('');
+
+      el.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Player</th><th>Best %</th><th>Stars</th><th>Plays</th><th>Last Played</th></tr></thead>
+            <tbody>${tableRows}</tbody>
+          </table>
+        </div>`;
+      Avatar.hydrate(el);
+    }
+
+    renderShell();
+    loadTable();
+  </script>
+</body>
+</html>

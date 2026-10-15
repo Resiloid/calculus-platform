@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Twilight Catacombs — Calc'Ulus</title>
+  <link rel="stylesheet" href="/css/shared.css">
+  <link rel="stylesheet" href="/css/journey.css">
+</head>
+<body>
+  <div class="page wide" id="content"><div class="spinner"></div></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/avatar.js"></script>
+  <script src="/js/catalog.js"></script>
+  <script src="/js/map-pawn.js"></script>
+  <script src="/js/nav.js"></script>
+  <script>
+    if (!api.requireAuth()) throw 0;
+    renderNav('journey');
+
+    const user = api.getUser();
+    let area = null;
+    let selectedId = null;
+    let pawnId = null;
+
+    function nodeById(id) {
+      return area.nodes.find(n => n.id === id);
+    }
+
+    async function load() {
+      const state = await api.journey.get();
+      if (!state || state.error || !state.areas.catacombs) {
+        document.getElementById('content').innerHTML = `<p style="color:var(--red)">Could not load the Twilight Catacombs.</p>`;
+        return;
+      }
+      const village = state.village.buildings.find(b => b.id === 'catacombs');
+      if (village && village.status === 'locked') {
+        document.getElementById('content').innerHTML =
+          '<div class="page-header"><h1>🕯️ Twilight Catacombs</h1>' +
+          '<p>The dusk stair is sealed. Claim the mistwalker’s hoard at the Summit of Knowledge, then return.</p></div>' +
+          '<p><a href="/journey.html">← Calc\'Ulus square</a> · <a href="/valley.html">Misty Valley</a></p>';
+        return;
+      }
+      area = state.areas.catacombs;
+      pawnId = area.currentNodeId || area.nodes[0].id;
+      selectedId = pawnId;
+      render();
+    }
+
+    function render() {
+      const track = area.nodes.filter(n => !n.side);
+      const pawnNode = nodeById(pawnId) || track[0];
+      const deep = nodeById('cat-deep');
+      const hoardOpen = deep && deep.status === 'completed';
+      const pts = track.map(n => n.x + ',' + n.y).join(' ');
+      const hoardLine = deep ? deep.x + ',' + deep.y + ' 94,58' : '';
+
+      const nodesHtml = area.nodes.map(n => `
+        <button class="map-node catacombs status-${n.status} ${n.coming ? 'coming' : ''} ${n.id === selectedId ? 'selected' : ''}"
+                style="left:${n.x}%;top:${n.y}%"
+                data-node="${n.id}"
+                title="${n.name}${n.coming ? ' (still in dusk)' : ''}">
+          <div class="mn-pin">${n.status === 'locked' && !n.coming ? '🔒' : ((n.concept && n.concept.icon) || '🕯️')}</div>
+          <span class="mn-name">${n.name}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('content').innerHTML = `
+        <div class="page-header">
+          <h1>🕯️ ${area.name}</h1>
+          <p>${area.blurb}</p>
+        </div>
+
+        <div class="journey-legend">
+          <span><a href="/journey.html">← Calc'Ulus square</a></span>
+          <span><a href="/valley.html">Misty Valley</a></span>
+          <span><i class="legend-dot" style="background:#8a5a28"></i> Open crypt</span>
+          <span><i class="legend-dot" style="background:#3a2a48"></i> Cleared</span>
+          <span>${area.completedCount} / ${area.totalCount} crypts</span>
+        </div>
+
+        <div class="overworld catacombs-ground" id="overworld">
+          <svg class="trail" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <polyline class="trail-line catacombs" points="${pts}"></polyline>
+            ${hoardLine ? '<polyline class="trail-line catacombs" points="' + hoardLine + '"></polyline>' : ''}
+          </svg>
+          <div class="map-label catacombs" style="left:18%;top:12%">Pitch Black Cave</div>
+          <div class="map-label catacombs" style="left:38%;top:28%">Elimination</div>
+          <div class="map-label catacombs" style="left:58%;top:20%">Substitution</div>
+          <div class="map-label catacombs" style="left:74%;top:42%">Twin Seals</div>
+          <div class="map-label catacombs" style="left:78%;top:58%">Deepest Depths</div>
+          <div class="map-label catacombs" style="left:94%;top:48%">Treasure</div>
+          <div class="map-label catacombs" style="left:90%;top:76%">Triple Crypt</div>
+          ${nodesHtml}
+          <div class="valley-chest catacombs-chest${hoardOpen ? ' open' : ''}" style="left:94%;top:58%" title="${hoardOpen ? 'The Treasure in the Dark is open' : 'The Treasure in the Dark'}">🌑</div>
+          <div class="map-pawn" id="mapPawn" style="left:${pawnNode.x}%;top:${pawnNode.y}%">
+            <div class="map-pawn-inner">${Avatar.canvasHtml(Avatar.fromUser(user), { className: 'sm', scale: 2 })}</div>
+          </div>
+        </div>
+
+        <div class="region-card" id="regionCard">${cryptHtml(nodeById(selectedId) || pawnNode)}</div>
+      `;
+
+      Avatar.hydrate(document.getElementById('content'));
+      document.getElementById('overworld').addEventListener('click', e => {
+        const btn = e.target.closest('[data-node]');
+        if (!btn) return;
+        selectNode(btn.dataset.node);
+      });
+    }
+
+    function selectNode(id) {
+      const from = nodeById(pawnId);
+      const to = nodeById(id);
+      if (!to) return;
+      selectedId = id;
+      document.querySelectorAll('.map-node').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.node === id);
+      });
+      document.getElementById('regionCard').innerHTML = cryptHtml(to);
+      MapPawn.walk(document.getElementById('mapPawn'), from, to);
+      pawnId = id;
+    }
+
+    function cryptHtml(n) {
+      const canPlay = !n.coming && (n.status === 'unlocked' || n.status === 'completed');
+      const href = Catalog.playUrl(n.conceptId, 'journey', n.id);
+      const CTAS = {
+        'sys-graph': ['Enter the dark', 'Walk the cave again'],
+        'sys-elim': ['Enter the vault', 'Walk the vault again'],
+        'sys-sub': ['Enter the labyrinth', 'Walk the crypt again'],
+        'sys-2var': ['Enter the seals', 'Walk the seals again'],
+        'sys-deep': ['Enter the depths', 'Walk the depths again'],
+      };
+      const pair = CTAS[n.conceptId] || ['Enter', 'Walk again'];
+      const cta = n.status === 'completed' ? pair[1] : pair[0];
+      const icon = (n.concept && n.concept.icon) || '🕯️';
+      const label = (n.concept && n.concept.label) || n.name;
+      const desc = (n.concept && n.concept.desc) || '';
+      return `
+        <div>
+          <div class="rc-concept">${icon} ${label} · Twilight Catacombs</div>
+          <h3>${n.name}</h3>
+          <p class="rc-blurb">${n.region} ${desc}</p>
+          ${n.status === 'completed' ? `<p class="pw-meta">Cleared ${starsHtml(n.bestStars)} · ${n.attempts} run${n.attempts === 1 ? '' : 's'}</p>` : ''}
+          ${n.coming ? `<p class="rc-locked">Still in dusk — this crypt opens when we write its craft.</p>` : ''}
+          ${!n.coming && n.status === 'locked' ? `<p class="rc-locked">Sealed — finish the earlier crypt first.</p>` : ''}
+        </div>
+        <div class="region-actions">
+          ${canPlay
+            ? `<a class="btn btn-primary" href="${href}">${cta}</a>`
+            : `<button class="btn btn-secondary" disabled>Locked</button>`}
+        </div>
+      `;
+    }
+
+    load();
+  </script>
+</body>
+</html>
