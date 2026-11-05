@@ -4,11 +4,12 @@ A browser math-games platform (Journey + Practice + scores). GitHub holds the co
 
 ## Playtest accounts
 
-Ten accounts are created on first boot. Registration is closed in production.
+Thirty accounts are created on first boot. Registration is closed in production. `player1` starts with every playable Journey node completed and both hoards claimed (coming-soon pins stay locked).
 
 | Username | Password |
 |---|---|
-| `player1` … `player10` | `playtest` |
+| `player1` | `playtest1` (full map unlocked) |
+| `player2` … `player30` | `playtest2` … `playtest30` |
 
 Give each tester one username. Scores are stored per account (`POST /api/scores`).
 
@@ -26,7 +27,7 @@ npm install
 npm start
 ```
 
-Open http://localhost:3000 and sign in as `player1` / `playtest`.
+Open http://localhost:3000 and sign in as `player1` / `playtest1`.
 
 Copy `.env.example` to `.env` if you want a custom JWT secret or export key.
 

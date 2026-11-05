@@ -11,8 +11,6 @@ services:
         value: production
       - key: JWT_SECRET
         generateValue: true
-      - key: PLAYTEST_PASSWORD
-        value: playtest
       - key: ALLOW_REGISTER
         value: "0"
       - key: RESEARCH_EXPORT_KEY

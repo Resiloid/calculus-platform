@@ -117,7 +117,7 @@ function _migrate() {
   }
 }
 
-function _ensureTestJourney(userId, gameId, levelId, nodeId, difficulty) {
+function _ensureTestJourney(userId, gameId, levelId, nodeId, difficulty, total = 6) {
   const cleared = get(
     `SELECT id FROM game_results WHERE user_id = ? AND play_mode = 'journey' AND node_id = ?`,
     [userId, nodeId]
@@ -126,30 +126,55 @@ function _ensureTestJourney(userId, gameId, levelId, nodeId, difficulty) {
   run(
     `INSERT INTO game_results (user_id, game_id, level_id, play_mode, node_id, score, total, difficulty, stars, best_streak)
      VALUES (?,?,?,?,?,?,?,?,?,?)`,
-    [userId, gameId, levelId, 'journey', nodeId, 6, 6, difficulty, 3, 6]
+    [userId, gameId, levelId, 'journey', nodeId, total, total, difficulty, 3, total]
   );
+}
+
+function _unlockAllPlayable(userId) {
+  const Catalog = require('../public/js/catalog');
+  Catalog.allNodes().forEach(node => {
+    if (node.coming) return;
+    const concept = Catalog.conceptById(node.conceptId);
+    if (!concept || concept.coming) return;
+    const gameId = concept.gameId || 'colormath';
+    const difficulty = (concept.scoreModes && concept.scoreModes[0] && concept.scoreModes[0].id) || 'story';
+    const total = node.conceptId === 'eq-summit' ? 4 : 6;
+    _ensureTestJourney(userId, gameId, node.conceptId, node.id, difficulty, total);
+  });
+  grantUnlock(userId, 'mist-hoard');
+  grantUnlock(userId, 'dark-hoard');
 }
 
 async function _seedPlaytesters() {
   const bcrypt = require('bcryptjs');
   const Avatar = require('../public/js/avatar');
-  const password = process.env.PLAYTEST_PASSWORD || 'playtest';
   const colors = [
     '#58a6ff', '#3fb950', '#bf91f3', '#e3b341', '#f85149',
     '#39d353', '#ff7b72', '#79c0ff', '#d2a8ff', '#7ee787',
   ];
-  let hash = null;
-  for (let i = 1; i <= 10; i++) {
+  const alreadyThirty = !!get('SELECT id FROM users WHERE username = ?', ['player30']);
+  for (let i = 1; i <= 30; i++) {
     const username = 'player' + i;
-    if (get('SELECT id FROM users WHERE username = ?', [username])) continue;
-    if (!hash) hash = await bcrypt.hash(password, 10);
-    const avatar = Avatar.random();
-    run(
-      'INSERT INTO users (username, password_hash, avatar_color, avatar_head, avatar_torso, avatar_weapon) VALUES (?,?,?,?,?,?)',
-      [username, hash, colors[i - 1], avatar.head, avatar.torso, avatar.weapon]
-    );
-    console.log('  seeded playtester ' + username);
+    const password = 'playtest' + i;
+    const row = get('SELECT id FROM users WHERE username = ?', [username]);
+    if (row) {
+      if (!alreadyThirty) {
+        const hash = await bcrypt.hash(password, 10);
+        run('UPDATE users SET password_hash = ? WHERE id = ?', [hash, row.id]);
+        console.log('  updated playtester password ' + username);
+      }
+    } else {
+      const hash = await bcrypt.hash(password, 10);
+      const avatar = Avatar.random();
+      run(
+        'INSERT INTO users (username, password_hash, avatar_color, avatar_head, avatar_torso, avatar_weapon) VALUES (?,?,?,?,?,?)',
+        [username, hash, colors[(i - 1) % colors.length], avatar.head, avatar.torso, avatar.weapon]
+      );
+      console.log('  seeded playtester ' + username);
+    }
   }
+  const player1 = get('SELECT id FROM users WHERE username = ?', ['player1']);
+  if (player1) _unlockAllPlayable(player1.id);
 }
 
 function _seedLabCreatures() {
