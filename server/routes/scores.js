@@ -282,7 +282,7 @@ router.get('/leaderboard/:level_id', (req, res) => {
 router.get('/my', requireAuth, (req, res) => {
   try {
     const rows = db.all(
-      'SELECT * FROM game_results WHERE user_id = ? ORDER BY completed_at DESC LIMIT 50',
+      'SELECT * FROM game_results WHERE user_id = ? ORDER BY completed_at DESC LIMIT 2000',
       [req.userId]
     );
     res.json(rows);

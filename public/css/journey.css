@@ -4,7 +4,7 @@
   height: 460px;
   border: 1px solid var(--border);
   border-radius: 18px;
-  overflow: hidden;
+  overflow: visible;
   background:
     radial-gradient(ellipse at 20% 80%, rgba(63,185,80,0.18), transparent 50%),
     radial-gradient(ellipse at 80% 20%, rgba(88,166,255,0.16), transparent 45%),
@@ -16,6 +16,7 @@
   content: '';
   position: absolute;
   inset: 0;
+  border-radius: inherit;
   background-image:
     linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
@@ -77,12 +78,14 @@
 .map-node {
   position: absolute;
   transform: translate(-50%, -50%);
-  width: 54px;
+  width: max-content;
+  max-width: 118px;
   border: none;
   background: none;
   padding: 0;
   cursor: pointer;
   z-index: 2;
+  overflow: visible;
 }
 .map-node .mn-pin {
   width: 44px;
@@ -103,14 +106,13 @@
   font-size: 11px;
   font-weight: 800;
   color: var(--text);
-  text-shadow: 0 1px 3px #000;
-  white-space: nowrap;
-}
-.map-node.valley .mn-name {
+  text-shadow: 0 1px 3px #000, 0 0 8px #0d1117;
   white-space: normal;
-  max-width: 92px;
   text-align: center;
-  line-height: 1.15;
+  line-height: 1.2;
+  overflow: visible;
+  position: relative;
+  z-index: 4;
 }
 .map-node.status-locked .mn-pin {
   background: #2b323c;
@@ -219,6 +221,9 @@
     radial-gradient(ellipse at 78% 35%, rgba(88,166,255,0.12), transparent 40%),
     linear-gradient(180deg, #1c2830 0%, #243428 50%, #1a2218 100%);
 }
+.overworld.valley-ground {
+  height: 540px;
+}
 .overworld.market-ground {
   height: 500px;
   background:
@@ -252,8 +257,6 @@
 .map-node.tower .mn-name { color: #c8e0f8; }
 .map-label.tower { color: #9ecbff; }
 .overworld.chromatica-ground {
-  height: 560px;
-}
   height: 560px;
   background:
     radial-gradient(ellipse at 50% 20%, rgba(74,106,84,0.28), transparent 40%),

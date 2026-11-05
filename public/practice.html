@@ -54,13 +54,14 @@
     renderNav('practice');
 
     async function load() {
-      const scores = await api.scores.my();
+      const profile = await api.profile.get();
       const bestPerLevel = {};
-      if (Array.isArray(scores)) {
-        scores.forEach(s => {
-          if (!bestPerLevel[s.level_id] || s.stars > bestPerLevel[s.level_id].stars) bestPerLevel[s.level_id] = s;
-        });
-      }
+      (profile.levelBests || []).forEach(s => {
+        const prev = bestPerLevel[s.level_id];
+        if (!prev || s.best_stars > prev.stars) {
+          bestPerLevel[s.level_id] = { stars: s.best_stars, difficulty: s.difficulty };
+        }
+      });
 
       const blocks = Catalog.GAMES.filter(g => !g.coming).map(game => {
         const cards = Catalog.playableConcepts(game.id).map(lv => {
