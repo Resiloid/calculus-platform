@@ -31,7 +31,7 @@ Open http://localhost:3000 and sign in as `player1` / `playtest1`.
 
 Copy `.env.example` to `.env` if you want a custom JWT secret or export key.
 
-## Deploy (so testers do not need your laptop)
+## Deploy 
 
 1. Push this repo to GitHub (private is fine).
 2. On [Render](https://dashboard.render.com) → **New** → **Blueprint** → this repo (`render.yaml`), **or** **Web Service** from the repo:
